@@ -34,6 +34,7 @@ import {
 
 import { LayoutFlexTools } from './LayoutFlexTools'
 import { ArcoSelectBridge } from './ArcoSelectBridge'
+import { CssInputPanel } from './CssInputPanel'
 import { TITLE_DEFAULT, useGrapesEditor, type LeftPanel } from './useGrapesEditor'
 
 const { Header, Sider, Content } = Layout
@@ -409,9 +410,11 @@ export function GrapesEditor() {
                 className="gjs-mount gjs-mount--light gjs-mount--selectors"
                 style={{ flex: '0 0 auto' }}
               />
+              <CssInputPanel editor={liveEditor} ready={ready} />
+              {/* StyleManager 保持挂载以保留内部状态，但不再展示（改用上面的直接 CSS 输入） */}
               <div
                 ref={stylesRef}
-                className="gjs-mount gjs-mount--light gjs-mount--styles"
+                className="gjs-mount gjs-mount--light gjs-mount--styles is-hidden-mount"
                 style={{ flex: '0 0 auto', minHeight: 0 }}
               />
             </div>

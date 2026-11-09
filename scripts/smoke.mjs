@@ -26,7 +26,7 @@ page.on('console', (msg) => {
 })
 
 try {
-  await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 30_000 })
+  await page.goto(`${BASE}?debug=1`, { waitUntil: 'domcontentloaded', timeout: 30_000 })
 
   // 编辑器外壳 + Grapes 画布初始化
   await page.waitForSelector('.editor-shell', { timeout: 30_000 })
@@ -81,6 +81,31 @@ try {
     .then(() => true)
     .catch(() => false)
   check('Ctrl/Cmd+S 保存快捷键生效', savedHint)
+
+  // --- 直接 CSS 输入模式 ---
+  // 加入公告条并选中
+  await page.evaluate(() => {
+    window.__lowcodeEditor.addComponents({ type: 'h5-notice' })
+  })
+  await page.waitForTimeout(300)
+  const notice = frameContent.locator('.h5-notice').first()
+  await notice.dispatchEvent('mousedown')
+  await notice.dispatchEvent('mouseup')
+  await notice.dispatchEvent('click')
+  await page.waitForTimeout(300)
+  // 元素 CSS：填入并应用
+  const cssTa = page.locator('.css-input__ta')
+  check('CSS 输入面板渲染', (await cssTa.count()) > 0)
+  await cssTa.fill('color: #123456;')
+  await page.click('.css-input__head >> text=应用')
+  await page.waitForTimeout(400)
+  const appliedColor = await notice.evaluate((el) => getComputedStyle(el).color)
+  check('选中元素 CSS 应用生效', appliedColor === 'rgb(18, 52, 86)', appliedColor)
+  // StyleManager 挂载点隐藏
+  const smDisplay = await page
+    .locator('.gjs-mount--styles')
+    .evaluate((el) => getComputedStyle(el).display)
+  check('StyleManager 已隐藏', smDisplay === 'none', smDisplay)
 
   await page.screenshot({ path: `${OUT}-editor.png`, fullPage: false })
 

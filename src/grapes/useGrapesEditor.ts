@@ -416,6 +416,10 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     editorRef.current = editor
     setLiveEditor(editor)
     setReady(true)
+    // 调试句柄：URL 带 ?debug=1 时暴露实例，供无头冒烟/排障用
+    if (window.location.search.includes('debug')) {
+      ;(window as unknown as { __lowcodeEditor?: Editor }).__lowcodeEditor = editor
+    }
     requestAnimationFrame(dedupeSelectorMount)
     setTimeout(dedupeSelectorMount, 0)
     setTimeout(dedupeSelectorMount, 300)
