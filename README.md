@@ -1,0 +1,67 @@
+# LowCode H5
+
+基于 **GrapesJS** 画布 + **字节跳动 Arco Design**（`@arco-design/web-react`）外壳的 H5 可视化低代码编辑器。
+
+## 功能
+
+- 顶部工具栏：页面标题、设备切换（手机 / 平板 / 桌面）、撤销重做、示例页、导入 / 导出 JSON、导出 HTML、预览、保存
+- 左侧图标栏：物料 / 图层 / 资源（可收起）
+- 中间 GrapesJS 画布（手机框样式），隐藏官方面板
+- 右侧 Tabs：样式（选择器 + Style Manager + 布局工具）/ 属性（Trait Manager）
+- 中文界面与 H5 业务区块；本地自动保存（项目 JSON + HTML/CSS 快照双写，快照仅供预览/导出）
+
+## 开发
+
+```bash
+pnpm install
+pnpm dev        # 开发服务器
+pnpm build      # 类型检查 + 产物构建
+pnpm lint       # oxlint
+pnpm test       # vitest 单元测试
+pnpm preview    # 预览构建产物
+pnpm smoke      # Playwright 无头冒烟（需先 build + preview）
+```
+
+## 技术栈
+
+- React 18 + Vite + TypeScript（strict）
+- GrapesJS + grapesjs-blocks-basic（`grapesjs-preset-webpage` 已替换为内置的 `webpageBlocks.ts`，仅保留用到的 3 个区块）
+- @arco-design/web-react（**按需引入组件级样式**，见 `src/main.tsx`，避免全量 arco.css）
+- vitest / playwright（测试与无头冒烟）
+
+## 目录结构
+
+```
+src/
+  main.tsx                    入口：Arco 按需样式、全局 CSS
+  App.tsx                     路由 + ErrorBoundary
+  components/ErrorBoundary.tsx 顶层错误边界（清空本地数据可重试）
+  grapes/
+    GrapesEditor.tsx          编辑器外壳（纯渲染，~450 行）
+    useGrapesEditor.ts        编辑器生命周期 hook（初始化/事件/动作）
+    editor/
+      zh.ts                   i18n 中文文案单一数据源
+      plugins.ts              grapesjs 插件解析与配置
+      webpageBlocks.ts        自研的 link-block / quote / text-basic 区块
+      categories.ts           区块分类归一化（Basic/Extra → 中文）
+      layerNaming.ts          图层友好命名
+      i18nSetup.ts            运行时中文修补（与 zh.ts 共用一份映射）
+      canvasStage.ts          画布缩放 / 工具栏 clamp / iframe 样式注入
+    components/               业务组件系统（define/text/button/display/form/shared）
+    storage.ts                本地存储（项目 JSON 真源 + 预览快照）
+    sampleContent.ts          示例页 / 空白页 / 画布 chrome 样式
+    ArcoSelectBridge.tsx      把 Grapes 原生 select 替换为 Arco Select（防抖扫描）
+    LayoutFlexTools.tsx       布局快捷工具（走 Style Manager 写回）
+  pages/PreviewPage.tsx       预览页（sandbox 无 allow-same-origin）
+```
+
+## 存储
+
+- 画布真源：`lowcode-h5-gjs-project-v5`（Grapes autosave，每 2 步）。
+- 预览/导出副本：`lowcode-h5-gjs-html-v5` / `-css-v5` / `-title`，在项目 JSON 为空时回填。
+- 旧版本 key 由 `scrubLegacyStorage()` 清理。
+
+## 测试与验证
+
+- `pnpm test`：storage（转义/配额/清空）、i18n 合并、text 工具（假 Component 对象）。
+- `pnpm smoke`：无头浏览器验证编辑器初始化、Arco 按需样式生效、组件面板、画布示例页、设备切换、预览页，截图输出到 `qa/smoke-*.png`。

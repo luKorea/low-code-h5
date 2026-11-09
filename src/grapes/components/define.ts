@@ -1,0 +1,202 @@
+import type { Component, ContentType, Editor, TraitProperties } from 'grapesjs'
+import { refreshTraits } from './shared'
+
+const TRAIT_LABEL: Record<string, string> = {
+  id: '标识',
+  title: '悬浮提示',
+  text: '标题',
+  content: '文本内容',
+  href: '链接地址',
+  src: '图片/资源地址',
+  alt: '替代文字',
+  target: '打开方式',
+  placeholder: '占位提示',
+  name: '名称',
+  value: '值',
+  type: '类型',
+  controls: '显示控件',
+  autoplay: '自动播放',
+  loop: '循环',
+}
+
+type TraitModel = {
+  get: (key: string) => string
+  set: (key: string, value: unknown) => void
+}
+
+/**
+ * 内置组件（图片、视频）不能整表替换 traits，否则资源库按钮会丢。
+ * 这里只改已有 trait 的中文标签，而且每个组件只在创建时跑一次。
+ */
+export function applyTraitLabels(component: Component) {
+  const traits = component.get('traits') as { each?: (fn: (trait: TraitModel) => void) => void } | undefined
+  if (!traits || typeof traits.each !== 'function') return
+  const type = String(component.get('type') || '')
+  traits.each((trait) => {
+    const name = trait.get('name')
+    let label = TRAIT_LABEL[name]
+    if (name === 'text' && type !== 'link' && type !== 'h5-button') label = '文本内容'
+    const current = String(trait.get('label') || '').trim().toLowerCase()
+    // 已经写过中文标签的槽（公告内容、帧文案）不要被内置表盖掉。
+    const isStock = !current || current === name.toLowerCase()
+    if (label && isStock) trait.set('label', label)
+  })
+}
+
+/** 点到内部时，选中最近一个声明了 selectRoot 的组件。 */
+export function selectRootTarget(component: Component): Component | null {
+  let current = component.parent?.()
+  while (current) {
+    if (current.get('selectRoot')) return current
+    current = current.parent?.()
+  }
+  return null
+}
+
+export type ComponentSpec = {
+  type: string
+  label: string
+  extend?: string
+  tagName: string
+  className?: string
+  style?: Record<string, string>
+  traits?: Partial<TraitProperties>[]
+  selectRoot?: boolean
+  droppable?: boolean | string
+  attributes?: Record<string, string>
+  components?: unknown
+  match?: (el: HTMLElement) => boolean
+  block?: {
+    category: string
+    media: string
+    content: ContentType
+  }
+}
+
+/** 注册一个业务组件。区块只是这个类型的默认实例。 */
+export function defineComponent(editor: Editor, spec: ComponentSpec) {
+  const classes = spec.className?.split(/\s+/).filter(Boolean) ?? []
+  const attributes = {
+    ...(classes.length ? { class: classes.join(' ') } : {}),
+    ...spec.attributes,
+  }
+  const typeDef: {
+    extend?: string
+    isComponent?: (el: HTMLElement) => { type: string } | false
+    model: { defaults: Record<string, unknown> }
+  } = {
+    model: {
+      defaults: {
+        tagName: spec.tagName,
+        name: spec.label,
+        attributes,
+        traits: spec.traits ?? [],
+        style: spec.style,
+        selectRoot: spec.selectRoot ?? false,
+        droppable: spec.droppable ?? true,
+        ...(spec.components !== undefined ? { components: spec.components } : {}),
+      },
+    },
+  }
+  if (spec.extend) typeDef.extend = spec.extend
+  if (spec.match) {
+    const match = spec.match
+    typeDef.isComponent = (el) => {
+      try {
+        return match(el) ? { type: spec.type } : false
+      } catch {
+        return false
+      }
+    }
+  }
+  editor.DomComponents.addType(spec.type, typeDef)
+  if (spec.block) {
+    editor.BlockManager.add(spec.type, {
+      label: spec.label,
+      category: spec.block.category,
+      media: spec.block.media,
+      content: spec.block.content,
+    })
+  }
+}
+
+type ChildList = {
+  forEach: (fn: (child: Component) => void) => void
+}
+
+function childList(component: Component): ChildList | undefined {
+  try {
+    return component.components?.() as ChildList | undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * 业务组件内部的节点不单独选中、不进结构树、也不能被拖走。
+ * 文本节点保持可编辑，双击仍然能改字。
+ * 嵌套的 selectRoot（表单里的字段）停在自己这一层。
+ */
+export function lockInsideRoot(component: Component) {
+  if (component.get('selectRoot')) return
+  if (!selectRootTarget(component)) return
+  const type = String(component.get('type') || '')
+  const isText = type === 'text' || type === 'textnode'
+  const next = {
+    selectable: false,
+    hoverable: false,
+    layerable: false,
+    draggable: false,
+    ...(isText ? { editable: true } : {}),
+  }
+  const changed = Object.entries(next).some(([key, value]) => component.get(key) !== value)
+  if (changed) component.set(next)
+}
+
+export function installComponentBehavior(editor: Editor) {
+  const onAdd = (component: Component) => {
+    try {
+      applyTraitLabels(component)
+    } catch {
+      /* 内置组件的 traits 可能还没建好 */
+    }
+    try {
+      lockInsideRoot(component)
+      if (component.get('selectRoot')) {
+        const walk = (current: Component) => {
+          childList(current)?.forEach((child) => {
+            if (child.get('selectRoot')) return
+            lockInsideRoot(child)
+            walk(child)
+          })
+        }
+        walk(component)
+      }
+    } catch {
+      /* 组件还没挂上子节点 */
+    }
+  }
+  editor.on('component:add', onAdd)
+  editor.on('load', () => {
+    editor.getWrapper()?.onAll?.(onAdd)
+  })
+  // 双击改完内部文字后，外层组件的属性要跟着变。
+  editor.on('component:update:content', (component: Component) => {
+    const root = selectRootTarget(component)
+    if (!root || editor.getSelected() !== root) return
+    refreshTraits(root)
+  })
+}
+
+/** 子节点不进结构树。文本仍可双击编辑，其余节点不可编辑。 */
+export function lockedChild(extra: Record<string, unknown>) {
+  const isText = extra.type === 'text' || extra.type === 'textnode'
+  return {
+    ...extra,
+    selectable: false,
+    hoverable: false,
+    layerable: false,
+    draggable: false,
+    editable: isText ? true : extra.editable === true,
+  }
+}

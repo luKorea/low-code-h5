@@ -1,0 +1,1886 @@
+/* Arco 样式已在 src/main.tsx 按需引入（组件级 style/css），不再整包 @import */
+
+/* Studio chrome. One surface system — Grapes defaults are overridden once. */
+
+:root {
+  --studio-bg: #f3f4f6;
+  --studio-surface: #ffffff;
+  --studio-sunken: #f7f8fa;
+  --studio-line: #e5e6eb;
+  --studio-line-strong: #c9cdd4;
+  --studio-text: #1d2129;
+  --studio-text-2: #4e5969;
+  --studio-text-3: #86909c;
+  --studio-primary: #165dff;
+  --studio-primary-soft: #e8f3ff;
+  --studio-radius: 8px;
+  --studio-control: 30px;
+  --phone-bezel: #1d2129;
+  --arco-primary: #165dff;
+  --primary-6: 22, 93, 255;
+  --primary-5: 64, 128, 255;
+  --primary-3: 148, 191, 255;
+  --primary-1: 232, 243, 255;
+  --gjs-main-color: #165dff;
+  --gjs-primary-color: #165dff;
+  --gjs-font-color: #1d2129;
+  --gjs-font-color-active: #165dff;
+  --gjs-main-dark-color: #1d2129;
+  --gjs-secondary-color: #f7f8fa;
+  --gjs-light-color: #ffffff;
+  --gjs-color-highlight: #165dff;
+  --color-border: #e5e6eb;
+  --color-text-1: #1d2129;
+  --color-text-2: #4e5969;
+  --color-text-3: #86909c;
+  --color-bg-1: #ffffff;
+  --color-bg-2: #f7f8fa;
+  --color-fill-1: #f7f8fa;
+  --color-fill-2: #f2f3f5;
+  --color-fill-3: #e5e6eb;
+  --chrome-border: #e5e6eb;
+  --chrome-text: #1d2129;
+  --chrome-text-2: #4e5969;
+  --chrome-text-3: #86909c;
+  --chrome-bg: #ffffff;
+  --chrome-bg-2: #f7f8fa;
+  --chrome-bg-3: #f2f3f5;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC',
+    'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  background: var(--studio-surface);
+  color: var(--studio-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+/* ========== Shell ========== */
+
+.editor-shell {
+  height: 100%;
+  background: var(--studio-surface);
+  color: var(--studio-text);
+}
+
+.editor-shell > .arco-layout-header.editor-header {
+  height: 52px;
+  padding: 0 12px 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--studio-surface) !important;
+  border-bottom: 1px solid var(--studio-line);
+  color: var(--studio-text);
+  line-height: 1;
+}
+
+.editor-header__left,
+.editor-header__center,
+.editor-header__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.editor-header__center {
+  flex: 1;
+  justify-content: center;
+}
+
+.editor-header__right {
+  justify-content: flex-end;
+}
+
+.editor-header__divider {
+  width: 1px;
+  height: 16px;
+  background: var(--studio-line);
+  flex-shrink: 0;
+}
+
+.editor-site {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.editor-site__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--studio-text);
+  white-space: nowrap;
+}
+
+.editor-page-switch.arco-select .arco-select-view {
+  background: var(--studio-sunken) !important;
+  border-color: transparent !important;
+  border-radius: 6px !important;
+}
+
+.editor-save-hint {
+  font-size: 12px;
+  color: var(--studio-text-3);
+}
+
+.editor-save-hint--saving {
+  color: #ff7d00;
+}
+
+.editor-save-hint--saved {
+  color: #00b42a;
+}
+
+.editor-chrome-btn.arco-btn-text {
+  color: var(--studio-text-2) !important;
+  border-radius: 6px !important;
+}
+
+.editor-chrome-btn.arco-btn-text:hover {
+  color: var(--studio-primary) !important;
+  background: var(--studio-primary-soft) !important;
+}
+
+.editor-btn-ghost.arco-btn {
+  background: var(--studio-surface) !important;
+  border: 1px solid var(--studio-line) !important;
+  color: var(--studio-text) !important;
+  border-radius: 6px !important;
+}
+
+.editor-btn-ghost.arco-btn:hover {
+  border-color: var(--studio-primary) !important;
+  color: var(--studio-primary) !important;
+}
+
+.editor-device-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--studio-sunken);
+  border-radius: 8px;
+}
+
+.editor-device-toggle__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--studio-text-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.editor-device-toggle__btn:hover {
+  color: var(--studio-text);
+}
+
+.editor-device-toggle__btn.is-active {
+  color: var(--studio-primary);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(29, 33, 41, 0.08);
+}
+
+.editor-body {
+  flex: 1;
+  min-height: 0;
+  background: var(--studio-surface);
+}
+
+.editor-body > .arco-layout-sider,
+.editor-body > .arco-layout-content {
+  background: transparent;
+}
+
+/* ========== Rail ========== */
+
+.editor-rail.arco-layout-sider {
+  background: var(--studio-surface) !important;
+  border-right: 1px solid var(--studio-line) !important;
+}
+
+.editor-rail .arco-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--studio-surface);
+}
+
+.editor-rail__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+}
+
+.editor-rail__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--studio-text-2);
+  cursor: pointer;
+}
+
+.editor-rail__item:hover {
+  background: var(--studio-sunken);
+  color: var(--studio-text);
+}
+
+.editor-rail__item.is-active {
+  background: var(--studio-primary-soft);
+  color: var(--studio-primary);
+}
+
+.editor-rail__icon {
+  display: flex;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.editor-rail__label {
+  font-size: 11px;
+  line-height: 1;
+}
+
+/* ========== Left ========== */
+
+.editor-left.arco-layout-sider {
+  background: var(--studio-surface) !important;
+  border-right: 1px solid var(--studio-line) !important;
+}
+
+.editor-left .arco-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+}
+
+.editor-left__head {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px;
+  flex-shrink: 0;
+}
+
+.editor-left__title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.editor-left__search {
+  padding: 0 12px 10px;
+  flex-shrink: 0;
+}
+
+.editor-left__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.editor-left .gjs-mount {
+  background: #fff;
+  color: var(--studio-text);
+}
+
+/* ========== Canvas + phone ========== */
+
+.editor-canvas {
+  position: relative;
+  min-width: 0;
+  background: var(--studio-bg) !important;
+  overflow: auto;
+}
+
+.editor-canvas.arco-layout-content {
+  background: var(--studio-bg) !important;
+}
+
+.editor-canvas__host,
+.editor-canvas__host .gjs-editor {
+  height: 100%;
+  width: 100%;
+}
+
+.editor-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(243, 244, 246, 0.72);
+  z-index: 5;
+}
+
+.editor-shell .gjs-cv-canvas {
+  background: transparent !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Pad only .gjs-frames. Padding __frames as well doubles the offset Grapes measures. */
+.editor-shell .gjs-cv-canvas__frames {
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+.editor-shell .gjs-cv-canvas .gjs-frames {
+  padding: 24px 16px !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: flex-start !important;
+  min-height: 100% !important;
+  overflow: visible !important;
+}
+
+.editor-shell .gjs-frame-wrapper__top,
+.editor-shell .gjs-frame-wrapper__bottom,
+.editor-shell .gjs-frame-wrapper__left,
+.editor-shell .gjs-frame-wrapper__right,
+.editor-shell .gjs-pn-panels {
+  display: none !important;
+}
+
+.editor-shell .gjs-frame-wrapper {
+  position: relative !important;
+  margin: 0 auto !important;
+  background: #fff !important;
+  border: 10px solid var(--phone-bezel) !important;
+  border-radius: 36px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  box-shadow:
+    0 0 0 1px rgba(29, 33, 41, 0.35),
+    0 24px 48px rgba(29, 33, 41, 0.12) !important;
+}
+
+.editor-shell--mobile .gjs-frame-wrapper {
+  width: 375px !important;
+  min-width: 375px !important;
+  max-width: 375px !important;
+  height: 812px !important;
+  min-height: 812px !important;
+  /* Zoom lives on Grapes Canvas.setZoom. CSS zoom here desyncs the selection box. */
+  zoom: normal !important;
+}
+
+.editor-shell--mobile .gjs-frame-wrapper .gjs-frame {
+  min-width: 375px !important;
+  min-height: 812px !important;
+}
+
+.editor-shell .editor-canvas,
+.editor-shell .gjs-cv-canvas {
+  overflow: hidden !important;
+}
+
+.editor-shell .gjs-cv-canvas__frames,
+.editor-shell .gjs-cv-canvas .gjs-frames {
+  transform-origin: 0 0 !important;
+}
+
+.editor-shell--tablet .gjs-frame-wrapper {
+  width: 768px !important;
+  min-width: 768px !important;
+  max-width: 768px !important;
+  height: 1024px !important;
+  min-height: 1024px !important;
+  border-radius: 28px !important;
+  border-width: 12px !important;
+}
+
+.editor-shell--tablet .gjs-frame-wrapper .gjs-frame {
+  min-width: 768px !important;
+  min-height: 1024px !important;
+}
+
+.editor-shell--desktop .gjs-frame-wrapper {
+  width: 1024px !important;
+  min-width: 1024px !important;
+  max-width: 1024px !important;
+  height: 768px !important;
+  min-height: 768px !important;
+  border-radius: 12px !important;
+  border-width: 1px !important;
+  border-color: var(--studio-line) !important;
+  box-shadow: 0 8px 24px rgba(29, 33, 41, 0.06) !important;
+}
+
+.editor-shell--desktop .gjs-frame-wrapper .gjs-frame {
+  min-width: 1024px !important;
+  min-height: 768px !important;
+}
+
+.editor-shell--mobile .gjs-frame-wrapper::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 6;
+  width: 92px;
+  height: 22px;
+  border-radius: 12px;
+  background: var(--phone-bezel);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.editor-shell--mobile .gjs-frame-wrapper::after {
+  content: '';
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  z-index: 6;
+  width: 108px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--phone-bezel);
+  opacity: 0.35;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.editor-shell--tablet .gjs-frame-wrapper::before,
+.editor-shell--tablet .gjs-frame-wrapper::after,
+.editor-shell--desktop .gjs-frame-wrapper::before,
+.editor-shell--desktop .gjs-frame-wrapper::after {
+  display: none !important;
+}
+
+.editor-shell .gjs-toolbar {
+  background: #fff !important;
+  border: 1px solid var(--studio-line) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 20px rgba(29, 33, 41, 0.12) !important;
+  padding: 2px !important;
+}
+
+.editor-shell .gjs-toolbar-items {
+  display: flex !important;
+  gap: 2px;
+}
+
+.editor-shell .gjs-toolbar-item {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 6px !important;
+  color: var(--studio-text-2) !important;
+}
+
+.editor-shell .gjs-toolbar-item:hover {
+  background: var(--studio-sunken) !important;
+  color: var(--studio-primary) !important;
+}
+
+.editor-shell .gjs-highlighter,
+.editor-shell .gjs-highlighter-sel,
+.editor-shell .gjs-resizer-h {
+  outline: 2px solid var(--studio-primary) !important;
+  outline-offset: -1px !important;
+  border-color: var(--studio-primary) !important;
+}
+
+.editor-shell .gjs-badge[style*='display: block'],
+.editor-shell .gjs-badge[style*='display:block'],
+.editor-shell .gjs-cv-canvas .gjs-badge.is-visible {
+  display: block !important;
+  background: var(--studio-primary) !important;
+  color: #fff !important;
+  border-radius: 4px !important;
+  font-size: 11px !important;
+}
+
+/* ========== Right ========== */
+
+.editor-right.arco-layout-sider {
+  background: #fff !important;
+  border-left: 1px solid var(--studio-line) !important;
+}
+
+.editor-right .arco-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+}
+
+.editor-right__tabs {
+  flex-shrink: 0;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--studio-line);
+}
+
+.editor-right__tabs .arco-tabs-header-nav::before {
+  background: transparent !important;
+}
+
+.editor-right__tabs .arco-tabs-header-title {
+  color: var(--studio-text-2) !important;
+  font-size: 13px !important;
+}
+
+.editor-right__tabs .arco-tabs-header-title-active,
+.editor-right__tabs .arco-tabs-header-title:hover {
+  color: var(--studio-primary) !important;
+}
+
+.editor-right__tabs .arco-tabs-header-ink {
+  background: var(--studio-primary) !important;
+}
+
+.editor-right__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.editor-right__pane {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: #fff;
+}
+
+/* display:none unmounts Grapes managers. Keep both panes in the tree. */
+.editor-right__pane.is-pane-hidden {
+  visibility: hidden !important;
+  pointer-events: none !important;
+  z-index: 0;
+}
+
+.editor-right__pane:not(.is-pane-hidden) {
+  visibility: visible !important;
+  pointer-events: auto !important;
+  z-index: 1;
+}
+
+.editor-right__section-label {
+  padding: 14px 16px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--studio-text);
+}
+
+.editor-traits-hint {
+  margin: 0 16px 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--studio-primary-soft);
+  color: var(--studio-primary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ========== Flex tools ========== */
+
+.flex-tools {
+  padding: 12px 16px 4px;
+  flex-shrink: 0;
+}
+
+.flex-tools__title {
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--studio-text);
+}
+
+.flex-tools__row {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.flex-tools__label {
+  font-size: 12px;
+  color: var(--studio-text-3);
+}
+
+.flex-tools__group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--studio-sunken);
+}
+
+.flex-tools__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--studio-text-2);
+  cursor: pointer;
+}
+
+.flex-tools__btn:hover:not(:disabled) {
+  color: var(--studio-text);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.flex-tools__btn.is-active {
+  background: #fff;
+  color: var(--studio-primary);
+  box-shadow: 0 1px 2px rgba(29, 33, 41, 0.08);
+}
+
+.flex-tools__btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* A block selection only uses 布局模式. Keep the other rows for flex.
+   Arco Tooltip moves the button class onto a wrapper, so match the button itself. */
+.flex-tools:has(button:not(:disabled)) .flex-tools__row:not(:has(button:not(:disabled))) {
+  display: none;
+}
+
+.flex-tools__svg {
+  display: block;
+}
+
+/* ========== Grapes theme reset ========== */
+
+.editor-shell .gjs-one-bg,
+.editor-shell .gjs-two-bg {
+  background-color: #fff !important;
+}
+
+.editor-shell .gjs-three-bg {
+  background-color: var(--studio-sunken) !important;
+}
+
+.editor-shell .gjs-four-color,
+.editor-shell .gjs-four-color-h:hover {
+  color: var(--studio-primary) !important;
+}
+
+.gjs-mount {
+  height: 100%;
+  overflow: auto;
+  padding: 4px 12px 16px;
+  background: transparent;
+  color: var(--studio-text);
+}
+
+/* Left mounts fill their pane. Right mounts must stay content-sized,
+   otherwise the selector box becomes a full-height blank and 样式细节 drops below it. */
+.editor-right .gjs-mount {
+  height: auto !important;
+  min-height: 0;
+  padding: 0 16px 12px;
+  overflow: visible;
+}
+
+.editor-right .gjs-mount--styles {
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 24px;
+}
+
+.editor-right .gjs-mount--selectors {
+  overflow: visible;
+  padding-top: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--studio-line);
+}
+
+/* ========== Blocks ========== */
+
+.gjs-mount .gjs-block-category {
+  margin-bottom: 8px;
+}
+
+.gjs-mount .gjs-block-category .gjs-title,
+.gjs-mount .gjs-block-category .gjs-layer-title {
+  padding: 8px 2px !important;
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--studio-text) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.gjs-mount .gjs-blocks-c {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px !important;
+  padding: 0 0 8px !important;
+}
+
+.gjs-mount .gjs-block {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 76px !important;
+  margin: 0 !important;
+  padding: 10px 8px 8px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  border: 1px solid var(--studio-line) !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  color: var(--studio-text) !important;
+  cursor: grab;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.gjs-mount .gjs-block:hover {
+  border-color: rgb(var(--primary-3)) !important;
+  background: #fafcff !important;
+  color: var(--studio-text) !important;
+}
+
+.gjs-mount .gjs-block__media {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 28px !important;
+  height: 28px !important;
+  margin: 0 !important;
+  color: var(--studio-text-2) !important;
+}
+
+.gjs-mount .gjs-block:hover .gjs-block__media {
+  color: var(--studio-primary) !important;
+}
+
+.gjs-mount .gjs-block__media svg {
+  width: 22px !important;
+  height: 22px !important;
+  fill: currentColor !important;
+}
+
+.gjs-mount .gjs-block-label {
+  width: 100%;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.3 !important;
+  text-align: center !important;
+  color: var(--studio-text-2) !important;
+  font-family: inherit !important;
+}
+
+/* ========== Layers ========== */
+
+.gjs-mount .gjs-layers {
+  min-height: 100%;
+  padding: 4px 8px 16px !important;
+  background: transparent !important;
+}
+
+.gjs-mount .gjs-layer {
+  background: transparent !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  color: var(--studio-text) !important;
+}
+
+.gjs-mount .gjs-layer.gjs-hidden {
+  display: none !important;
+}
+
+.gjs-mount .gjs-layer-item {
+  display: flex !important;
+  align-items: center !important;
+  min-height: 26px !important;
+  height: 26px !important;
+  margin: 0 !important;
+  padding: 0 4px !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  background: transparent !important;
+  color: var(--studio-text-2) !important;
+}
+
+.gjs-mount .gjs-layer-item-left {
+  display: flex !important;
+  align-items: center !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  gap: 2px !important;
+}
+
+.gjs-mount .gjs-layer-title,
+.gjs-mount .gjs-layer-title-c,
+.gjs-mount .gjs-layer-title-inn {
+  display: flex !important;
+  align-items: center !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  gap: 2px !important;
+}
+
+.gjs-mount .gjs-layer:hover > .gjs-layer-item {
+  background: var(--studio-sunken) !important;
+  color: var(--studio-text) !important;
+}
+
+.gjs-mount .gjs-layer.gjs-selected > .gjs-layer-item {
+  background: var(--studio-primary-soft) !important;
+  color: var(--studio-primary) !important;
+  box-shadow: inset 2px 0 0 var(--studio-primary);
+}
+
+.gjs-mount .gjs-layer-name {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  color: inherit !important;
+  font-size: 12px !important;
+  line-height: 26px !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.gjs-mount .gjs-layer.gjs-selected > .gjs-layer-item .gjs-layer-name {
+  font-weight: 600 !important;
+}
+
+.gjs-mount .gjs-layer__t-wrapper > .gjs-layer-item .gjs-layer-name {
+  font-weight: 600 !important;
+  color: var(--studio-text) !important;
+}
+
+.gjs-mount .gjs-layer-caret,
+.gjs-mount .gjs-layer-vis {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 16px !important;
+  height: 16px !important;
+  flex-shrink: 0 !important;
+  color: var(--studio-text-3) !important;
+}
+
+.gjs-mount .gjs-layer-caret svg,
+.gjs-mount .gjs-layer-vis svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+.gjs-mount .gjs-layer-vis {
+  opacity: 0;
+}
+
+.gjs-mount .gjs-layer:hover > .gjs-layer-item .gjs-layer-vis {
+  opacity: 0.75;
+}
+
+.gjs-mount .gjs-layer-count,
+.gjs-mount .gjs-layer-move {
+  display: none !important;
+}
+
+/* ========== Assets ========== */
+
+.gjs-mount .gjs-asset-manager {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  height: 100% !important;
+  padding: 4px 2px 12px !important;
+}
+
+.gjs-mount .gjs-am-file-uploader,
+.gjs-mount .gjs-am-assets-cont,
+.gjs-mount .gjs-am-assets {
+  float: none !important;
+  width: 100% !important;
+}
+
+.gjs-mount .gjs-am-file-uploader > form {
+  position: relative !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
+  min-height: 120px !important;
+  margin: 0 !important;
+  border: 1px dashed var(--studio-line-strong) !important;
+  border-radius: 8px !important;
+  background: var(--studio-sunken) !important;
+}
+
+.gjs-mount .gjs-am-file-uploader > form:hover,
+.gjs-mount .gjs-am-file-uploader > form.gjs-am-hover {
+  border-color: var(--studio-primary) !important;
+  background: var(--studio-primary-soft) !important;
+}
+
+.gjs-mount .gjs-am-file-uploader #gjs-am-title {
+  position: static !important;
+  width: auto !important;
+  max-width: 200px !important;
+  padding: 16px !important;
+  color: var(--studio-text-3) !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+  text-align: center !important;
+  pointer-events: none !important;
+}
+
+.gjs-mount .gjs-am-file-uploader > form #gjs-am-uploadFile {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  opacity: 0 !important;
+  cursor: pointer !important;
+}
+
+.gjs-mount .gjs-am-assets-cont {
+  height: auto !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.gjs-mount .gjs-am-assets {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  min-height: 88px;
+  padding: 8px !important;
+  border: 1px solid var(--studio-line) !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+}
+
+.gjs-mount .gjs-am-assets .am-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  margin: 12px 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.gjs-mount .gjs-am-assets .am-empty__icon {
+  width: 36px;
+  height: 36px;
+  margin-bottom: 4px;
+  border: 1px solid var(--studio-line);
+  border-radius: 8px;
+  background: var(--studio-sunken) center / 20px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386909c' stroke-width='1.6'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Ccircle cx='8.5' cy='10' r='1.5'/%3E%3Cpath d='m21 15-5-4-6 6'/%3E%3C/svg%3E");
+}
+
+.gjs-mount .gjs-am-assets .am-empty__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--studio-text-2);
+}
+
+.gjs-mount .gjs-am-assets .am-empty__desc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--studio-text-3);
+}
+
+.gjs-mount .gjs-am-asset {
+  width: calc(50% - 4px) !important;
+  margin: 0 !important;
+  padding: 6px !important;
+  border: 1px solid var(--studio-line) !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+}
+
+.gjs-mount .gjs-am-preview-cont {
+  border-radius: 4px !important;
+  background: var(--studio-sunken) !important;
+}
+
+.gjs-mount .gjs-am-add-asset {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  background: transparent !important;
+}
+
+.gjs-mount .gjs-am-add-field {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  background: transparent !important;
+}
+
+.gjs-mount .gjs-btn-prim,
+.gjs-mount .gjs-am-add-asset .gjs-btn-prim {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: var(--studio-primary) !important;
+  color: #fff !important;
+  font-size: 12px !important;
+  line-height: 30px !important;
+  white-space: nowrap !important;
+}
+
+/* ========== Selectors ========== */
+
+.gjs-mount--selectors > .gjs-clm-tags ~ .gjs-clm-tags {
+  display: none !important;
+}
+
+.editor-right .gjs-clm-tags {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.editor-right #gjs-clm-label,
+.editor-right .gjs-clm-sels-info {
+  display: none !important;
+}
+
+.editor-right .gjs-arco-state-label,
+.editor-right .gjs-arco-tags-caption,
+.editor-right .gjs-arco-class-label {
+  margin: 0 0 4px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  color: var(--studio-text-3) !important;
+}
+
+.editor-right .gjs-clm-header,
+.editor-right #gjs-clm-status-c,
+.editor-right .gjs-clm-header-status {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  max-width: none !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.editor-right .gjs-clm-tag {
+  margin: 0 4px 4px 0 !important;
+  padding: 2px 6px !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  background: var(--studio-primary-soft) !important;
+  color: var(--studio-primary) !important;
+  font-size: 12px !important;
+}
+
+.editor-right .gjs-clm-tag #gjs-clm-close {
+  color: var(--studio-primary) !important;
+  opacity: 0.7;
+}
+
+.editor-right #gjs-clm-tags-field,
+.editor-right .gjs-clm-sels {
+  min-height: 32px;
+  padding: 4px !important;
+  border: 1px solid var(--studio-line) !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+}
+
+.editor-right #gjs-clm-new {
+  color: var(--studio-text) !important;
+  font-size: 12px !important;
+}
+
+.editor-right #gjs-clm-add-tag,
+.editor-right .gjs-clm-tags-btn {
+  border: 1px solid var(--studio-line) !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: var(--studio-text-2) !important;
+}
+
+/* ========== Traits ========== */
+
+.editor-right .gjs-trt-traits {
+  padding: 0 !important;
+  background: transparent !important;
+  font-size: 12px !important;
+}
+
+.editor-right .gjs-trt-trait {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+  font-size: 12px !important;
+}
+
+.editor-right .gjs-trt-trait .gjs-label {
+  display: block !important;
+  width: auto !important;
+  min-height: 0 !important;
+  margin: 0 0 6px !important;
+  color: var(--studio-text-3) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+.editor-right .gjs-trt-trait .gjs-field:not(.gjs-field-checkbox),
+.editor-right .gjs-trt-trait .gjs-fields {
+  width: 100% !important;
+}
+
+.editor-right .gjs-trt-trait:has(input[type='checkbox']) {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  min-height: 32px;
+}
+
+.editor-right .gjs-trt-trait:has(input[type='checkbox']) .gjs-label {
+  margin: 0 !important;
+}
+
+.editor-right .gjs-field-wrp--checkbox {
+  width: auto !important;
+  flex: 0 0 auto;
+}
+
+.editor-right .gjs-field.gjs-field-checkbox {
+  position: relative !important;
+  display: block !important;
+  width: 16px !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  padding: 0 !important;
+  border: 1px solid #c9cdd4 !important;
+  border-radius: 4px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+
+.editor-right .gjs-field-checkbox:has(input:checked) {
+  background: var(--studio-primary) !important;
+  border-color: var(--studio-primary) !important;
+}
+
+.editor-right .gjs-field-checkbox input {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1 !important;
+  display: block !important;
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  opacity: 0 !important;
+  cursor: pointer !important;
+}
+
+.editor-right .gjs-field-checkbox .gjs-chk-icon {
+  position: absolute !important;
+  top: 2px !important;
+  left: 5px !important;
+  width: 4px !important;
+  height: 8px !important;
+  margin: 0 !important;
+  border: solid transparent !important;
+  border-width: 0 2px 2px 0 !important;
+  transform: rotate(45deg) !important;
+  pointer-events: none !important;
+}
+
+.editor-right .gjs-field-checkbox input:checked + .gjs-chk-icon {
+  border-color: transparent #fff #fff transparent !important;
+}
+
+/* ========== Style manager ========== */
+
+.editor-right .gjs-sm-sectors,
+.editor-right .gjs-sm-sectors-c {
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.editor-right .gjs-sm-sector {
+  margin: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--studio-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+.editor-right .gjs-sm-sector-title,
+.editor-right .gjs-sm-sector .gjs-sm-title {
+  padding: 10px 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--studio-text) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+.editor-right .gjs-sm-sector-caret,
+.editor-right .gjs-caret-icon {
+  color: var(--studio-text-3) !important;
+  fill: var(--studio-text-3) !important;
+}
+
+.editor-right .gjs-sm-sector.gjs-sm-open > .gjs-sm-properties {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 14px 16px !important;
+  padding: 2px 0 14px !important;
+  background: transparent !important;
+}
+
+.editor-right .gjs-sm-sector.gjs-sm-open > .gjs-sm-properties > .gjs-sm-property {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  float: none !important;
+  grid-column: 1 / -1 !important;
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* 上 / 右 / 左 / 下 sit in one 2×2, in that DOM order. */
+.editor-right .gjs-sm-sector.gjs-sm-open > .gjs-sm-properties > .gjs-sm-property__top,
+.editor-right .gjs-sm-sector.gjs-sm-open > .gjs-sm-properties > .gjs-sm-property__right,
+.editor-right .gjs-sm-sector.gjs-sm-open > .gjs-sm-properties > .gjs-sm-property__left,
+.editor-right .gjs-sm-sector.gjs-sm-open > .gjs-sm-properties > .gjs-sm-property__bottom {
+  grid-column: auto !important;
+}
+
+.editor-right .gjs-sm-label,
+.editor-right .gjs-label,
+.editor-right .gjs-sm-icon {
+  color: var(--studio-text) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-align: left !important;
+  opacity: 1 !important;
+}
+
+.editor-right .gjs-sm-property > .gjs-sm-label {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  margin: 0 0 8px !important;
+  padding: 0 !important;
+}
+
+.editor-right .gjs-fields {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.editor-right .gjs-field,
+.editor-right .gjs-sm-field.gjs-sm-input,
+.editor-right .gjs-sm-field.gjs-sm-integer,
+.editor-right .gjs-sm-field.gjs-sm-select,
+.editor-right .gjs-sm-field.gjs-sm-color {
+  min-height: var(--studio-control) !important;
+  border: 1px solid var(--studio-line) !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  color: var(--studio-text) !important;
+}
+
+.editor-right .gjs-field:focus-within {
+  border-color: var(--studio-primary) !important;
+  box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.12) !important;
+}
+
+.editor-right .gjs-field input:not([type='checkbox']),
+.editor-right .gjs-field select,
+.editor-right .gjs-field textarea,
+.editor-right .gjs-sm-field input {
+  height: 28px !important;
+  padding: 0 8px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--studio-text) !important;
+  font-size: 12px !important;
+  font-family: inherit !important;
+}
+
+.editor-right .gjs-field input::placeholder {
+  color: var(--studio-text-2) !important;
+  opacity: 1 !important;
+}
+
+.editor-right .gjs-field-arrows,
+.editor-right .gjs-field-arrow-u,
+.editor-right .gjs-field-arrow-d,
+.editor-right .gjs-sel-arrow {
+  display: none !important;
+}
+
+.editor-right input[type='number'] {
+  appearance: textfield !important;
+  -moz-appearance: textfield !important;
+}
+
+.editor-right input[type='number']::-webkit-inner-spin-button,
+.editor-right input[type='number']::-webkit-outer-spin-button {
+  display: none !important;
+  margin: 0 !important;
+}
+
+/* Number + unit reads as one control. */
+.editor-right .gjs-field.gjs-arco-has-unit {
+  display: flex !important;
+  align-items: stretch !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+}
+
+.editor-right .gjs-arco-has-unit > .gjs-input-holder,
+.editor-right .gjs-arco-has-unit .gjs-input-holder {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  align-items: center !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+
+.editor-right .gjs-arco-has-unit input {
+  width: 100% !important;
+}
+
+.editor-right .gjs-arco-select-field--unit,
+.editor-right .gjs-field-units {
+  position: relative !important;
+  left: auto !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: auto !important;
+  display: flex !important;
+  flex: 0 0 72px !important;
+  align-items: stretch !important;
+  width: 72px !important;
+  min-height: 0 !important;
+  border: 0 !important;
+  border-left: 1px solid var(--studio-line) !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+}
+
+.editor-right .gjs-arco-select-host--unit .arco-select-view {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  height: 100% !important;
+  min-height: 28px !important;
+  padding: 0 8px !important;
+  color: #1d2129 !important;
+  -webkit-text-fill-color: #1d2129 !important;
+  font-size: 12px !important;
+  line-height: 14px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.editor-right .gjs-arco-select-host--unit .arco-select-view-selector,
+.editor-right .gjs-arco-select-host--unit .arco-select-view-value {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  height: 14px !important;
+  padding: 0 !important;
+  color: #1d2129 !important;
+  -webkit-text-fill-color: #1d2129 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 14px !important;
+  opacity: 1 !important;
+}
+
+.editor-right .arco-select-suffix {
+  display: inline-flex !important;
+  flex: 0 0 12px !important;
+  align-items: center !important;
+  align-self: center !important;
+  justify-content: center !important;
+  width: 12px !important;
+  height: 12px !important;
+  min-width: 12px !important;
+  margin: 0 !important;
+}
+
+.editor-right .arco-select-arrow-icon {
+  width: 12px !important;
+  height: 12px !important;
+  border: 0 !important;
+  background: center / 12px 12px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 4.4 6 8l3.8-3.6' fill='none' stroke='%231d2129' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+}
+
+.editor-right .arco-select-arrow-icon > * {
+  display: none !important;
+}
+
+/* Full-width selects: Arco draws the chrome, Grapes field does not. */
+.editor-right .gjs-arco-select-field:not(.gjs-arco-select-field--unit) {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  min-height: var(--studio-control) !important;
+  padding: 0 !important;
+}
+
+.editor-right .gjs-arco-select-native,
+.editor-right .gjs-arco-select-field > .gjs-sel-arrow,
+.editor-right .gjs-arco-select-field #gjs-input-holder,
+.editor-right .gjs-arco-select-field #gjs-sm-input-holder,
+.editor-right .gjs-arco-select-field > span:has(> select.gjs-arco-select-native) {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.editor-right .gjs-arco-select-host {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.editor-right .gjs-arco-select-host:not(.gjs-arco-select-host--unit) .arco-select-view,
+.editor-right .gjs-arco-select-host:not(.gjs-arco-select-host--unit) .arco-select-view-value {
+  min-height: var(--studio-control) !important;
+  border: 1px solid var(--studio-line) !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: var(--studio-text) !important;
+  font-size: 12px !important;
+}
+
+.editor-right .gjs-arco-select-host:not(.gjs-arco-select-host--unit) .arco-select-view-value {
+  min-height: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+.editor-right .gjs-arco-select-host:not(.gjs-arco-select-host--unit) .arco-select-view:hover,
+.editor-right .gjs-arco-select-host .arco-select-view-focus {
+  border-color: var(--studio-primary) !important;
+}
+
+/* Segmented choices: one track, not a stack of bordered chips. */
+.editor-right .gjs-sm-field.gjs-sm-radio,
+.editor-right .gjs-radio-items {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 2px !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  padding: 3px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--studio-sunken) !important;
+  box-shadow: none !important;
+}
+
+.editor-right .gjs-radio-item {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.editor-right .gjs-radio-item-label {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 28px !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--studio-text) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.2 !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+}
+
+.editor-right .gjs-radio-item input:checked + .gjs-radio-item-label,
+.editor-right .gjs-radio-item input:checked ~ .gjs-radio-item-label {
+  background: #fff !important;
+  color: var(--studio-primary) !important;
+  font-weight: 500 !important;
+  box-shadow: 0 1px 2px rgba(29, 33, 41, 0.08) !important;
+}
+
+.editor-right .gjs-radio-item input {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Margin / padding / radius: 2×2, full width. Border stays a column. */
+.editor-right .gjs-sm-property__margin > .gjs-fields,
+.editor-right .gjs-sm-property__padding > .gjs-fields,
+.editor-right .gjs-sm-property__border-radius > .gjs-fields,
+.editor-right .gjs-sm-property__border > .gjs-fields,
+.editor-right .gjs-sm-composite,
+.editor-right .gjs-sm-field.gjs-sm-composite {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.editor-right .gjs-sm-property__margin .gjs-sm-properties,
+.editor-right .gjs-sm-property__padding .gjs-sm-properties,
+.editor-right .gjs-sm-property__border-radius .gjs-sm-properties {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 10px 12px !important;
+  width: 100% !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.editor-right .gjs-sm-property__border .gjs-sm-properties {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  width: 100% !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+.editor-right .gjs-sm-property__margin-top,
+.editor-right .gjs-sm-property__margin-right,
+.editor-right .gjs-sm-property__margin-bottom,
+.editor-right .gjs-sm-property__margin-left,
+.editor-right .gjs-sm-property__padding-top,
+.editor-right .gjs-sm-property__padding-right,
+.editor-right .gjs-sm-property__padding-bottom,
+.editor-right .gjs-sm-property__padding-left,
+.editor-right .gjs-sm-property__border-top-left-radius,
+.editor-right .gjs-sm-property__border-top-right-radius,
+.editor-right .gjs-sm-property__border-bottom-right-radius,
+.editor-right .gjs-sm-property__border-bottom-left-radius,
+.editor-right .gjs-sm-property__top,
+.editor-right .gjs-sm-property__right,
+.editor-right .gjs-sm-property__bottom,
+.editor-right .gjs-sm-property__left {
+  display: flex !important;
+  flex-direction: column !important;
+  float: none !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.editor-right .gjs-sm-property__margin-top .gjs-sm-label,
+.editor-right .gjs-sm-property__margin-right .gjs-sm-label,
+.editor-right .gjs-sm-property__margin-bottom .gjs-sm-label,
+.editor-right .gjs-sm-property__margin-left .gjs-sm-label,
+.editor-right .gjs-sm-property__padding-top .gjs-sm-label,
+.editor-right .gjs-sm-property__padding-right .gjs-sm-label,
+.editor-right .gjs-sm-property__padding-bottom .gjs-sm-label,
+.editor-right .gjs-sm-property__padding-left .gjs-sm-label,
+.editor-right .gjs-sm-property__border-top-left-radius .gjs-sm-label,
+.editor-right .gjs-sm-property__border-top-right-radius .gjs-sm-label,
+.editor-right .gjs-sm-property__border-bottom-left-radius .gjs-sm-label,
+.editor-right .gjs-sm-property__border-bottom-right-radius .gjs-sm-label,
+.editor-right .gjs-sm-property__top .gjs-sm-label,
+.editor-right .gjs-sm-property__right .gjs-sm-label,
+.editor-right .gjs-sm-property__bottom .gjs-sm-label,
+.editor-right .gjs-sm-property__left .gjs-sm-label {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  margin: 0 0 4px !important;
+  padding: 0 !important;
+  text-align: left !important;
+}
+
+.editor-right .gjs-sm-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px !important;
+  height: 14px !important;
+  margin-left: auto !important;
+  color: var(--studio-text-3) !important;
+  opacity: 0.7 !important;
+  cursor: pointer;
+}
+
+.editor-right .gjs-sm-clear[style*='display: none'],
+.editor-right .gjs-sm-clear[style*='display:none'] {
+  display: none !important;
+}
+
+.editor-right .gjs-sm-clear svg {
+  display: block !important;
+  width: 12px !important;
+  height: 12px !important;
+}
+
+.editor-right .gjs-sm-btn {
+  border: 1px solid var(--studio-line) !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: var(--studio-text-2) !important;
+  box-shadow: none !important;
+}
+
+.editor-right .gjs-field-color-picker,
+.editor-right .gjs-sm-color .gjs-field-colorp {
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 6px !important;
+  border: 1px solid var(--studio-line) !important;
+  border-radius: 4px !important;
+}
+
+/* Spectrum popovers are portaled to body. Hidden ones must not stack under the canvas. */
+.sp-container.sp-hidden,
+body > .sp-container.sp-hidden {
+  display: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+
+body > .sp-container:not(.sp-hidden) {
+  position: absolute !important;
+  z-index: 100000 !important;
+}
+
+/* ========== Footer ========== */
+
+.editor-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  padding: 0 14px;
+  border-top: 1px solid var(--studio-line);
+  background: #fff;
+  color: var(--studio-text-3);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.editor-footer__logic {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--studio-text-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.editor-footer__logic:hover {
+  color: var(--studio-primary);
+}
+
+.editor-footer__crumb strong {
+  color: var(--studio-text);
+  font-weight: 600;
+}
+
+/* ========== Preview ========== */
+
+.preview-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--studio-bg);
+}
+
+.preview-page__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 52px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--studio-line);
+  background: #fff;
+  color: var(--studio-text);
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.preview-page__bar-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.preview-page__bar-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--studio-primary);
+  box-shadow: 0 0 0 3px var(--studio-primary-soft);
+  flex-shrink: 0;
+}
+
+.preview-page__stage {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 28px 16px;
+  overflow: auto;
+}
+
+.preview-page__phone {
+  position: relative;
+  width: 375px;
+  height: 812px;
+  max-height: calc(100vh - 108px);
+  border: 10px solid var(--phone-bezel);
+  border-radius: 36px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(29, 33, 41, 0.35),
+    0 24px 48px rgba(29, 33, 41, 0.12);
+  overflow: hidden;
+}
+
+.preview-page__phone::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 2;
+  width: 92px;
+  height: 22px;
+  border-radius: 12px;
+  background: var(--phone-bezel);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.preview-page__phone::after {
+  content: '';
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  z-index: 2;
+  width: 108px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--phone-bezel);
+  opacity: 0.35;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.preview-page__frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
