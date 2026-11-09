@@ -47,7 +47,7 @@ export function injectFrameChrome(editor: Editor) {
       body.style.setProperty('-webkit-overflow-scrolling', 'touch')
     }
   } catch {
-    /* ignore */
+    /* iframe 文档未就绪时跳过注入 */
   }
 }
 
@@ -100,11 +100,11 @@ export function createFitStage(
           const sel = editor.getSelected()
           if (sel) editor.select(sel)
         } catch {
-          /* ignore */
+          /* 缩放稳定期的工具刷新失败可忽略 */
         }
       }, 320)
     } catch {
-      /* ignore */
+      /* 缩放失败时保留上次画布状态 */
     }
   }
 }
@@ -146,7 +146,7 @@ export function createToolbarClamp(shell: HTMLElement): () => void {
         toolbar.style.top = `${clampedT - toolsRect.top}px`
       }
     } catch {
-      /* ignore */
+      /* 工具栏/手机框尚未渲染时跳过钳制 */
     }
   }
 }

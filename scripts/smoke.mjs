@@ -5,6 +5,7 @@
  * 用法：先 `pnpm build`，再 `pnpm preview --port 5299`，然后：
  *   node scripts/smoke.mjs [baseUrl]
  */
+/* oxlint-disable no-console -- CLI 脚本需要输出结果 */
 import { chromium } from 'playwright'
 
 const BASE = process.argv[2] || 'http://localhost:5299'
@@ -71,6 +72,15 @@ try {
   await page.waitForTimeout(400)
   const tabletActive = await page.$('.editor-shell--tablet')
   check('切换到平板设备', !!tabletActive)
+
+  // 快捷键 Ctrl/Cmd+S 触发保存（提示文案短暂变为「已保存」）
+  await page.click('.editor-device-toggle__btn:nth-child(1)') // 回到手机
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+s' : 'Control+s')
+  const savedHint = await page
+    .waitForSelector('.editor-save-hint--saved', { timeout: 5000 })
+    .then(() => true)
+    .catch(() => false)
+  check('Ctrl/Cmd+S 保存快捷键生效', savedHint)
 
   await page.screenshot({ path: `${OUT}-editor.png`, fullPage: false })
 

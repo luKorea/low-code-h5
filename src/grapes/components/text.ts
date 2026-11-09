@@ -76,7 +76,7 @@ export function setCompText(component: Component, value: string) {
     const el = component.getEl?.()
     if (el && el.childElementCount === 0) el.textContent = text
   } catch {
-    /* ignore */
+    /* 视图未挂载时模型已更新，DOM 同步可跳过 */
   }
 }
 

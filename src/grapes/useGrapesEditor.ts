@@ -238,7 +238,7 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
       try {
         editor.Panels.getPanels().reset([])
       } catch {
-        /* ignore */
+        /* 面板已清空或 API 差异，无需处理 */
       }
     }
     stripPanels()
@@ -275,12 +275,18 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
 
     // 项目 JSON 是画布真源。只有它为空时才回填快照或示例，避免刷新把用户改动盖掉。
     let snapshotWarned = false
+    let lastSnapshot = { html: '', css: '', title: '' }
     const syncSnapshot = () => {
       const pageTitle = titleRef.current.trim() || TITLE_DEFAULT
       const html = editor.getHtml() || ''
       const css = editor.getCss() ?? ''
       // 画布还是空壳时不要把空 HTML 写回快照
       if (html.replace(/\s+/g, '').length < 20) return
+      // 内容没变就不重复写盘（updatedAt 只在真实变化时更新）
+      if (html === lastSnapshot.html && css === lastSnapshot.css && pageTitle === lastSnapshot.title) {
+        return
+      }
+      lastSnapshot = { html, css, title: pageTitle }
       const ok = writeSnapshot(html, css, pageTitle)
       if (!ok && !snapshotWarned) {
         snapshotWarned = true
@@ -398,7 +404,7 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
           if (editor.getSelected() === target) return
           editor.select(target as Parameters<Editor['select']>[0])
         } catch {
-          /* ignore */
+          /* 选中兜底：异常时保持 Grapes 默认选中行为 */
         }
       },
     )
@@ -442,16 +448,29 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     const onWinResize = () => fit()
     window.addEventListener('resize', onWinResize)
 
+    // 另一个标签页保存了修改：提示而不是自动刷新，避免覆盖当前未保存的内容
+    let lastStorageWarn = 0
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || (e.key !== STORAGE_HTML && e.key !== STORAGE_PROJECT)) return
+      if (e.newValue === null) return
+      const now = Date.now()
+      if (now - lastStorageWarn < 8000) return
+      lastStorageWarn = now
+      Message.warning('检测到另一个标签页的修改。为避免相互覆盖，请先刷新页面再继续编辑。')
+    }
+    window.addEventListener('storage', onStorage)
+
     return () => {
       layerObserver.disconnect()
       editor.off('component:selected', boostLayerIndent)
       ro?.disconnect()
       window.removeEventListener('resize', onWinResize)
+      window.removeEventListener('storage', onStorage)
       if (fitStageRef.current === fit) fitStageRef.current = null
       try {
         editor.destroy()
       } catch {
-        /* ignore */
+        /* 编辑器可能已被销毁，释放失败可忽略 */
       }
       document.querySelectorAll('body > .sp-container').forEach((n) => n.remove())
       ;[blocksEl, layersEl, assetsEl, stylesEl, traitsEl, selectorsEl].forEach((el) => {
@@ -632,11 +651,49 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     try {
       ed.Canvas.refresh()
     } catch {
-      /* ignore */
+      /* 刷新失败时画布仍可用 */
     }
     fitStageRef.current?.()
     Message.success('画布已刷新')
   }
+
+  // 快捷键：Ctrl/Cmd+S 保存，Ctrl/Cmd+Z 撤销，Ctrl/Cmd+Shift+Z / Ctrl/Cmd+Y 重做。
+  // 输入态（input/textarea/select/contenteditable）与画布 iframe 内不拦截，
+  // 画布里的编辑走 Grapes 自带 keymap。
+  // latest-ref 模式：每次渲染同步最新 onSave 闭包，避免快捷键吃到过期的 title
+  const onSaveRef = useRef(onSave)
+  onSaveRef.current = onSave
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey
+      if (!mod) return
+      const el = document.activeElement
+      if (
+        el &&
+        (el.tagName === 'INPUT' ||
+          el.tagName === 'TEXTAREA' ||
+          el.tagName === 'SELECT' ||
+          (el as HTMLElement).isContentEditable)
+      ) {
+        return
+      }
+      const key = e.key.toLowerCase()
+      if (key === 's') {
+        e.preventDefault()
+        onSaveRef.current()
+      } else if (key === 'z') {
+        e.preventDefault()
+        if (e.shiftKey) getEditor()?.runCommand('core:redo')
+        else getEditor()?.runCommand('core:undo')
+      } else if (key === 'y') {
+        e.preventDefault()
+        getEditor()?.runCommand('core:redo')
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   return {
     ready,

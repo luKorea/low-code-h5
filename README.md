@@ -5,10 +5,12 @@
 ## 功能
 
 - 顶部工具栏：页面标题、设备切换（手机 / 平板 / 桌面）、撤销重做、示例页、导入 / 导出 JSON、导出 HTML、预览、保存
+- 快捷键：`Ctrl/Cmd+S` 保存、`Ctrl/Cmd+Z` 撤销、`Ctrl/Cmd+Shift+Z` / `Ctrl/Cmd+Y` 重做（输入框与画布编辑态不拦截）
 - 左侧图标栏：物料 / 图层 / 资源（可收起）
 - 中间 GrapesJS 画布（手机框样式），隐藏官方面板
 - 右侧 Tabs：样式（选择器 + Style Manager + 布局工具）/ 属性（Trait Manager）
-- 中文界面与 H5 业务区块；本地自动保存（项目 JSON + HTML/CSS 快照双写，快照仅供预览/导出）
+- 中文界面与 H5 业务区块；本地自动保存（项目 JSON + HTML/CSS 快照双写，快照仅供预览/导出，内容不变不重复写盘）
+- 多标签页防护：检测到其他标签页的修改时提示刷新，避免相互覆盖
 
 ## 开发
 
@@ -65,3 +67,4 @@ src/
 
 - `pnpm test`：storage（转义/配额/清空）、i18n 合并、text 工具（假 Component 对象）。
 - `pnpm smoke`：无头浏览器验证编辑器初始化、Arco 按需样式生效、组件面板、画布示例页、设备切换、预览页，截图输出到 `qa/smoke-*.png`。
+- CI（`.github/workflows/ci.yml`）：lint + 类型检查 + 单测 + 构建 + Playwright 冒烟。

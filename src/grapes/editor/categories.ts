@@ -1,4 +1,4 @@
-import type { Editor } from 'grapesjs'
+import type { Category, Editor } from 'grapesjs'
 
 type BlockLike = {
   get: (k: string) => unknown
@@ -76,15 +76,15 @@ export function installCategoryNormalization(editor: Editor) {
     })
     doomed.forEach((cat) => {
       try {
-        bm.getCategories().remove(cat as never)
+        bm.getCategories().remove(cat as Category)
       } catch {
-        /* ignore */
+        /* 空分类壳可能已被移除 */
       }
     })
     try {
       bm.render()
     } catch {
-      /* ignore */
+      /* 渲染失败时下次 load 会再跑一次 */
     }
   }
 

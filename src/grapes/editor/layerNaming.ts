@@ -106,5 +106,5 @@ export function prettyLayerName(comp: CompLike) {
 
 export function installLayerNaming(editor: Editor) {
   editor.on('component:add', prettyLayerName)
-  editor.getWrapper()?.onAll?.((c: Component) => prettyLayerName(c as never))
+  editor.getWrapper()?.onAll?.((c: Component) => prettyLayerName(c))
 }

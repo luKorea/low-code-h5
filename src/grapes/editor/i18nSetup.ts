@@ -19,16 +19,16 @@ type PropLike = {
 
 function asPropList(raw: unknown): PropLike[] {
   if (!raw) return []
-  if (Array.isArray(raw)) return raw as never
+  if (Array.isArray(raw)) return raw as PropLike[]
   const coll = raw as { models?: unknown[]; each?: (fn: (p: unknown) => void) => void }
-  if (Array.isArray(coll.models)) return coll.models as never
+  if (Array.isArray(coll.models)) return coll.models as PropLike[]
   if (typeof coll.each === 'function') {
-    const out: unknown[] = []
-    coll.each((p) => out.push(p))
-    return out as never
+    const out: PropLike[] = []
+    coll.each((p) => out.push(p as PropLike))
+    return out
   }
   try {
-    return [...(raw as Iterable<unknown>)] as never
+    return [...(raw as Iterable<PropLike>)]
   } catch {
     return []
   }
@@ -43,7 +43,7 @@ function renameSectors(editor: Editor) {
       try {
         s.set?.('name', zhName)
       } catch {
-        /* ignore */
+        /* sector 模型可能未就绪，跳过该次重命名 */
       }
     }
   })
@@ -58,10 +58,10 @@ function renameProperties(editor: Editor) {
       try {
         p.set('name', zh)
       } catch {
-        /* ignore */
+        /* property 模型可能未就绪，跳过该次重命名 */
       }
     }
-    const nested = p.get?.('properties' as never)
+    const nested = p.get?.('properties')
     for (const child of asPropList(nested)) visit(child)
   }
   const sectors = editor.StyleManager.getSectors()
@@ -74,7 +74,7 @@ function renameProperties(editor: Editor) {
       })
       return
     }
-    for (const s of asPropList(sectors as never)) {
+    for (const s of asPropList(sectors)) {
       for (const p of asPropList((s as { getProperties?: () => unknown }).getProperties?.())) {
         visit(p)
       }
@@ -92,7 +92,7 @@ function applySectorZh(editor: Editor) {
       try {
         s.setName?.(zhName)
       } catch {
-        /* ignore */
+        /* 某些 sector 名称不可写，忽略 */
       }
     }
   })
@@ -130,7 +130,7 @@ export function installZhI18n(editor: Editor) {
       },
     })
   } catch {
-    /* ignore */
+    /* 多语言注册失败不影响编辑 */
   }
   applySectorZh(editor)
   // Only 间距 starts open. The flex sector repeats 布局模式 and used to fill the pane.

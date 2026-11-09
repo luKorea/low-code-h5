@@ -180,7 +180,7 @@ function upStyleProperty(editor: Editor | null, sel: HTMLSelectElement, value: s
       }
     }
   } catch {
-    /* ignore */
+    /* 属性模型未就绪时交给原生 change 事件兜底 */
   }
   return false
 }
@@ -192,7 +192,7 @@ function applySelectValue(editor: Editor | null, sel: HTMLSelectElement, value: 
     try {
       editor?.SelectorManager?.setState?.(value)
     } catch {
-      /* ignore */
+      /* 状态切换失败不影响下拉框本身 */
     }
     sel.dispatchEvent(new Event('change', { bubbles: true }))
     return
@@ -266,7 +266,7 @@ function detachBridge(b: Bridge, bridged: WeakSet<HTMLSelectElement>) {
     b.field.classList.remove('gjs-arco-select-field--unit')
     b.intField?.classList.remove('gjs-arco-has-unit')
   } catch {
-    /* ignore */
+    /* 清理时元素可能已被 Grapes 移除，忽略 */
   }
   bridged.delete(b.select)
 }

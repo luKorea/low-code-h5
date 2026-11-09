@@ -30,5 +30,8 @@
     "vite": "^8.3.5",
     "vitest": "^5.1.0"
   },
-  "description": "Low-code H5 visual page builder"
+  "description": "Low-code H5 visual page builder",
+  "engines": {
+    "node": ">=20.19.0"
+  }
 }
