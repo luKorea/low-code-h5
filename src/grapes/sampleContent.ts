@@ -240,17 +240,25 @@ body {
 .h5-page { min-height: 100%; }
 `.trim()
 
-/** Always-on canvas/preview chrome (scroll + safe area), not user-editable project CSS. */
+/**
+ * Always-on canvas/preview chrome (scroll + safe area), not user-editable project CSS.
+ *
+ * 滚动模型必须是「window 滚动」（html overflow-y auto + body overflow visible）：
+ * Grapes 的 canvasRectOffset 用 body.scrollTop 校正工具位置，只有 body 不滚动、
+ * window 滚动时 body.scrollTop 恒为 0，选区/徽标/工具栏才不错位。
+ * 之前 html overflow:hidden + body overflow-y:auto 会让 body 变成滚动元素，
+ * 导致 iframe 内部滚动后选区偏移（滚动被重复减去）。
+ */
 export const FRAME_CHROME_CSS = `
 html {
   height: 100% !important;
-  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
 }
 body {
   margin: 0 !important;
-  height: 100% !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
+  min-height: 100% !important;
+  overflow: visible !important;
   -webkit-overflow-scrolling: touch !important;
 }
 /* Keep in-frame selected outline tight (backup when extHl off) */

@@ -38,12 +38,14 @@ export function injectFrameChrome(editor: Editor) {
     const body = doc.body
     if (html) {
       html.style.height = '100%'
-      html.style.overflow = 'hidden'
+      // window 滚动（html overflow-y auto），保证 Grapes 工具定位不错位
+      html.style.overflowX = 'hidden'
+      html.style.overflowY = 'auto'
     }
     if (body) {
-      body.style.height = '100%'
-      body.style.overflowX = 'hidden'
-      body.style.overflowY = 'auto'
+      body.style.minHeight = '100%'
+      body.style.margin = '0'
+      body.style.overflow = 'visible'
       body.style.setProperty('-webkit-overflow-scrolling', 'touch')
     }
   } catch {
