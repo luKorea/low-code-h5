@@ -1,6 +1,6 @@
 import type { Component, Editor } from 'grapesjs'
 import { defineComponent, lockedChild } from './define'
-import { refreshTraits, type SlotProps } from './shared'
+import { imageUrlTrait, refreshTraits, type SlotProps } from './shared'
 import { findAllByClass, getCompText, setCompText, textContentTrait, textSlotTrait } from './text'
 
 const CAT = 'H5 组件'
@@ -48,7 +48,17 @@ function statCell(value: string, label: string, color: string) {
 
 const SLIDE_COLORS = ['#165DFF,#94BFFF', '#00B42A,#7BE188', '#FF7D00,#FFB65D']
 
-function slideNode(text: string, index: number) {
+function readSlideImages(component: Component): string[] {
+  try {
+    const raw = String(component.getAttributes()?.['data-slide-images'] || '')
+    const arr: unknown = JSON.parse(raw)
+    return Array.isArray(arr) ? arr.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function slideNode(text: string, index: number, image?: string) {
   const pair = SLIDE_COLORS[index % SLIDE_COLORS.length] ?? SLIDE_COLORS[0]
   return lockedChild({
     type: 'text',
@@ -56,15 +66,22 @@ function slideNode(text: string, index: number) {
     classes: ['h5-carousel__slide'],
     content: text,
     style: {
+      ...(image
+        ? {
+            'background-image': `url("${image}")`,
+            'background-size': 'cover',
+            'background-position': 'center',
+          }
+        : { background: `linear-gradient(135deg,${pair})` }),
       flex: '0 0 100%',
       'scroll-snap-align': 'start',
       height: '160px',
-      background: `linear-gradient(135deg,${pair})`,
       display: 'flex',
       'align-items': 'center',
       'justify-content': 'center',
       color: '#fff',
       'font-weight': '700',
+      'text-shadow': image ? '0 1px 4px rgba(0,0,0,0.45)' : undefined,
     },
   })
 }
@@ -75,8 +92,11 @@ function slideTexts(component: Component): string[] {
 }
 
 function setSlides(component: Component, texts: string[]) {
+  const images = readSlideImages(component)
   const next = texts.map((text) => text.trim()).filter(Boolean)
-  component.components(next.length ? next.map(slideNode) : [slideNode('新的一帧', 0)])
+  component.components(
+    next.length ? next.map((text, i) => slideNode(text, i, images[i])) : [slideNode('新的一帧', 0, images[0])],
+  )
 }
 
 /** 展示类区块。外观写在组件 style 上，空白页不依赖示例样式表。 */
@@ -194,15 +214,19 @@ export function registerDisplayBlocks(editor: Editor) {
     traits: [
       textSlotTrait('itemTitle', '标题', 'h5-list__title'),
       textSlotTrait('itemDesc', '简介', 'h5-list__desc'),
+      imageUrlTrait('itemThumb', '缩略图', 'h5-list__thumb'),
     ],
     components: [
       lockedChild({
         tagName: 'div',
+        classes: ['h5-list__thumb'],
         style: {
           width: '56px',
           height: '56px',
           'border-radius': '8px',
           background: 'linear-gradient(135deg,#94BFFF,#165DFF)',
+          'background-size': 'cover',
+          'background-position': 'center',
           'flex-shrink': '0',
         },
       }),
@@ -288,11 +312,18 @@ export function registerDisplayBlocks(editor: Editor) {
       textSlotTrait('productTitle', '标题', 'h5-product__title'),
       textSlotTrait('productPrice', '现价', 'h5-product__price'),
       textSlotTrait('productCompare', '原价', 'h5-product__compare'),
+      imageUrlTrait('productImage', '图片地址', 'h5-product__img'),
     ],
     components: [
       lockedChild({
         tagName: 'div',
-        style: { height: '96px', background: 'linear-gradient(135deg,#94BFFF,#165DFF)' },
+        classes: ['h5-product__img'],
+        style: {
+          height: '96px',
+          background: 'linear-gradient(135deg,#94BFFF,#165DFF)',
+          'background-size': 'cover',
+          'background-position': 'center',
+        },
       }),
       lockedChild({
         tagName: 'div',
@@ -372,6 +403,22 @@ export function registerDisplayBlocks(editor: Editor) {
         },
       },
       {
+        type: 'text',
+        name: 'slideImages',
+        label: '帧图片',
+        placeholder: '用逗号分隔的图片 URL（可留空）',
+        getValue: ({ component }: { component: Component }) => readSlideImages(component).join(', '),
+        setValue: ({ component, value, emitUpdate }: SlotProps) => {
+          const images = String(value ?? '')
+            .split(/[,，]/)
+            .map((u) => u.trim())
+            .filter(Boolean)
+          component.addAttributes({ 'data-slide-images': JSON.stringify(images) })
+          setSlides(component, slideTexts(component))
+          emitUpdate()
+        },
+      },
+      {
         type: 'button',
         name: 'add-slide',
         text: '添加一帧',
@@ -398,6 +445,22 @@ export function registerDisplayBlocks(editor: Editor) {
         },
       },
     ],
+    script: function (this: unknown) {
+      // 自动轮播：导出/预览/画布内都会执行，this 即组件元素
+      const root = this as unknown as HTMLElement
+      if (!root || root.dataset.h5CarouselInit) return
+      root.dataset.h5CarouselInit = '1'
+      const slides = Array.prototype.slice.call(
+        root.querySelectorAll('.h5-carousel__slide'),
+      ) as HTMLElement[]
+      if (slides.length < 2) return
+      let idx = 0
+      const timer = setInterval(() => {
+        idx = (idx + 1) % slides.length
+        root.scrollLeft = slides[idx].offsetLeft - root.offsetLeft
+      }, 3000)
+      root.addEventListener('touchstart', () => clearInterval(timer), { passive: true })
+    },
     match: (el) => !!el.classList?.contains('h5-carousel'),
     block: {
       category: CAT,
@@ -417,6 +480,7 @@ export function registerDisplayBlocks(editor: Editor) {
     traits: [
       textSlotTrait('heroTitle', '主标题', 'h5-hero__title'),
       textSlotTrait('heroDesc', '副标题', 'h5-hero__desc'),
+      imageUrlTrait('heroImage', '背景图'),
     ],
     components: [
       {
@@ -450,7 +514,8 @@ export function registerDisplayBlocks(editor: Editor) {
     className: 'h5-banner',
     selectRoot: true,
     droppable: false,
-    style: { width: '100%', height: '168px', background: 'linear-gradient(135deg,#94BFFF,#165DFF)' },
+    style: { width: '100%', height: '168px', background: 'linear-gradient(135deg,#94BFFF,#165DFF)', 'background-size': 'cover', 'background-position': 'center' },
+    traits: [imageUrlTrait('bannerImage', '图片地址')],
     match: (el) => !!el?.classList?.contains('h5-banner'),
     block: {
       category: CAT,

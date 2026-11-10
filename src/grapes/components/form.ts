@@ -268,6 +268,16 @@ export function registerFormBlocks(editor: Editor) {
       textSlotTrait('formTitle', '表单标题', 'h5-form__title'),
       textSlotTrait('submitText', '按钮文案', 'h5-submit__btn'),
       textSlotTrait('doneText', '提交后提示', 'h5-form__done'),
+      { type: 'text', name: 'action', label: '提交地址', placeholder: 'https://… 留空则只做本地校验' },
+      {
+        type: 'select',
+        name: 'method',
+        label: '提交方式',
+        options: [
+          { id: 'post', label: 'POST' },
+          { id: 'get', label: 'GET' },
+        ],
+      },
     ],
     components: [
       lockedChild({
@@ -284,9 +294,49 @@ export function registerFormBlocks(editor: Editor) {
         tagName: 'p',
         classes: ['h5-form__done'],
         content: '提交成功，我们会尽快联系你',
-        style: { margin: '8px 12px 0', 'font-size': '12px', color: '#86909C' },
+        style: {
+          display: 'none',
+          margin: '8px 12px 0',
+          'font-size': '12px',
+          color: '#00B42A',
+        },
       }),
     ],
+    script: function (this: unknown) {
+      // 表单提交：必填校验 + 提交后显示成功提示 + 可选真实提交
+      const form = this as unknown as HTMLFormElement
+      if (!form || form.dataset.h5FormInit) return
+      form.dataset.h5FormInit = '1'
+      // 关闭浏览器原生必填校验，交给下面的统一校验（红边框提示）
+      form.noValidate = true
+      form.addEventListener('submit', function (e) {
+        e.preventDefault()
+        const controls = Array.prototype.slice.call(
+          form.querySelectorAll('.h5-field__control'),
+        ) as HTMLInputElement[]
+        let valid = true
+        controls.forEach((c) => {
+          if (c.hasAttribute('required') && (!c.value || !String(c.value).trim())) {
+            valid = false
+            // 用完整 border 简写，避免被 inline 的 border 简写覆盖
+            c.style.border = '1px solid #F53F3F'
+          } else {
+            c.style.border = ''
+          }
+        })
+        if (!valid) return
+        const done = form.querySelector('.h5-form__done') as HTMLElement | null
+        if (done) done.style.display = 'block'
+        const action = form.getAttribute('action') || ''
+        if (action && action !== '#' && action.trim() !== '') {
+          fetch(action, { method: form.method || 'POST', body: new FormData(form) }).catch(
+            function () {
+              /* 网络失败时保留本地成功提示 */
+            },
+          )
+        }
+      })
+    },
     match: (el) => el.tagName === 'FORM' && el.classList?.contains('h5-form'),
     block: {
       category: CAT,

@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { Button, Space } from '@arco-design/web-react'
 import { IconLeft, IconRefresh } from '@arco-design/web-react/icon'
 import { escapeHtml, loadSavedExport, neutralizeStyleBreakout } from '@/grapes/storage'
+import { cleanExportHtml } from '@/grapes/exportCleanup'
 import { FRAME_CHROME_CSS, SAMPLE_CSS, SAMPLE_HTML } from '@/grapes/sampleContent'
 
 export function PreviewPage() {
@@ -29,7 +30,7 @@ ${neutralizeStyleBreakout(FRAME_CHROME_CSS)}
 ${neutralizeStyleBreakout(doc.css)}
 </style>
 </head>
-<body>${doc.html}</body>
+<body>${cleanExportHtml(doc.html)}</body>
 </html>`,
     [doc],
   )

@@ -66,6 +66,8 @@ export type ComponentSpec = {
   attributes?: Record<string, string>
   components?: unknown
   match?: (el: HTMLElement) => boolean
+  /** 组件脚本：导出/预览/画布内都会执行，函数体内 this 即组件 DOM 元素。 */
+  script?: (this: unknown, props: unknown, ctx: { el: HTMLElement }) => void
   block?: {
     category: string
     media: string
@@ -95,6 +97,7 @@ export function defineComponent(editor: Editor, spec: ComponentSpec) {
         selectRoot: spec.selectRoot ?? false,
         droppable: spec.droppable ?? true,
         ...(spec.components !== undefined ? { components: spec.components } : {}),
+        ...(spec.script ? { script: spec.script } : {}),
       },
     },
   }

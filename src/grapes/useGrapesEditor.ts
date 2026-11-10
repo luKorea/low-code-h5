@@ -15,6 +15,7 @@ import {
 import { registerH5Blocks } from './h5Blocks'
 import { selectRootTarget } from './components/define'
 import { BLANK_CSS, SAMPLE_CSS, SAMPLE_HTML } from './sampleContent'
+import { cleanExportHtml } from './exportCleanup'
 import {
   STORAGE_CSS,
   STORAGE_HTML,
@@ -85,7 +86,7 @@ ${neutralizeStyleBreakout(editor.getCss() ?? '')}
 </style>
 </head>
 <body>
-${editor.getHtml()}
+${cleanExportHtml(editor.getHtml())}
 </body>
 </html>`
 }

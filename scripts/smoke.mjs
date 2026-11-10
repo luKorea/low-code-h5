@@ -107,12 +107,81 @@ try {
     .evaluate((el) => getComputedStyle(el).display)
   check('StyleManager 已隐藏', smDisplay === 'none', smDisplay)
 
+  // --- 组件交互能力 ---
+  // 表单：成功提示默认隐藏
+  await page.evaluate(() => {
+    window.__lowcodeEditor.addComponents({ type: 'h5-form' })
+  })
+  await page.waitForTimeout(400)
+  const doneDisplay = await frameContent
+    .locator('.h5-form__done')
+    .first()
+    .evaluate((el) => getComputedStyle(el).display)
+  check('表单成功提示默认隐藏', doneDisplay === 'none', doneDisplay)
+  // 表单：脚本已挂载（提交监听）
+  const formScriptRan = await frameContent
+    .locator('.h5-form')
+    .first()
+    .evaluate((el) => el.dataset.h5FormInit)
+  check('表单提交脚本已初始化', formScriptRan === '1', String(formScriptRan))
+  // 给姓名输入框加 required，供预览页验证必填校验
+  await page.evaluate(() => {
+    const ed = window.__lowcodeEditor
+    const form = ed.getComponents().find((c) => c.get('type') === 'h5-form')
+    form.find('input').forEach((c) => c.addAttributes({ required: 'required' }))
+  })
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+s' : 'Control+s')
+  await page.waitForTimeout(600)
+  // 轮播：自动播放脚本已运行
+  await page.evaluate(() => {
+    window.__lowcodeEditor.addComponents({ type: 'h5-carousel' })
+  })
+  await page.waitForTimeout(600)
+  const carouselInit = await frameContent
+    .locator('.h5-carousel')
+    .first()
+    .evaluate((el) => el.dataset.h5CarouselInit)
+  check('轮播自动播放脚本已初始化', carouselInit === '1', String(carouselInit))
+
   await page.screenshot({ path: `${OUT}-editor.png`, fullPage: false })
 
   // 预览页
   await page.goto(`${BASE}/preview`, { waitUntil: 'domcontentloaded', timeout: 30_000 })
   const previewFrame = await page.waitForSelector('.preview-page__frame', { timeout: 30_000 })
   check('预览页 iframe 存在', !!previewFrame)
+  // 预览产物应无 Grapes 痕迹（data-gjs-*）
+  const previewGjs = await page
+    .frameLocator('.preview-page__frame')
+    .locator('[data-gjs-type], [draggable="true"]')
+    .count()
+  check('预览产物已去除 Grapes 痕迹', previewGjs === 0, `残留=${previewGjs}`)
+  // 预览页表单：空值提交被拦截（done 不显示）+ 必填输入框标红
+  const pForm = page.frameLocator('.preview-page__frame').locator('.h5-form')
+  const pInput = page
+    .frameLocator('.preview-page__frame')
+    .locator('.h5-field__control[type=text]')
+    .first()
+  const pSubmit = page
+    .frameLocator('.preview-page__frame')
+    .locator('.h5-submit button[type=submit]')
+    .first()
+  const pDone = page.frameLocator('.preview-page__frame').locator('.h5-form__done').first()
+  if ((await pForm.count()) > 0) {
+    await pSubmit.click()
+    await page.waitForTimeout(500)
+    const emptyBorder = await pInput.evaluate((el) => getComputedStyle(el).borderColor)
+    const doneAfterEmpty = await pDone.evaluate((el) => getComputedStyle(el).display)
+    check('预览表单必填拦截（done 不显示）', doneAfterEmpty === 'none', doneAfterEmpty)
+    check('预览表单必填标红', emptyBorder === 'rgb(245, 63, 63)', emptyBorder)
+    // 填值提交 → 成功提示显示
+    await pInput.fill('张三')
+    await pSubmit.click()
+    await page.waitForTimeout(500)
+    const doneAfterFill = await pDone.evaluate((el) => getComputedStyle(el).display)
+    check('预览表单提交成功提示', doneAfterFill === 'block', doneAfterFill)
+  } else {
+    check('预览页包含表单（快照同步）', false, 'form 未进入预览快照')
+  }
   await page.screenshot({ path: `${OUT}-preview.png`, fullPage: false })
 } catch (err) {
   check('冒烟流程未抛异常', false, err.message)
