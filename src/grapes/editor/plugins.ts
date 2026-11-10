@@ -32,4 +32,21 @@ export const basicBlocksPlugin: Plugin = (editor: Editor) =>
     labelMap: '地图',
   })
 
+/** 图片块占位图：避免拖出无 src 的破图，选中后用「资源」面板替换。 */
+export const IMAGE_PLACEHOLDER_SRC =
+  "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='300'%20height='180'%3E%3Crect%20width='300'%20height='180'%20fill='%23e8f1ff'/%3E%3Ctext%20x='150'%20y='95'%20font-size='14'%20fill='%23165dff'%20text-anchor='middle'%20font-family='sans-serif'%3E图片占位·选中后从资源插入%3C/text%3E%3C/svg%3E"
+
+/**
+ * 替换基础「图片」区块：自带可见占位图 + 限宽，避免拖出破图。
+ */
+export function upgradeImageBlock(editor: Editor) {
+  const imgBlock = editor.BlockManager.get('image')
+  if (!imgBlock) return
+  imgBlock.set('content', {
+    type: 'image',
+    style: { 'max-width': '100%', display: 'block', height: 'auto' },
+    attributes: { src: IMAGE_PLACEHOLDER_SRC },
+  })
+}
+
 export { webpageBlocksPlugin }

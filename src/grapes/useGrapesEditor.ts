@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import grapesjs, { type Editor, type ProjectData } from 'grapesjs'
 import { Message } from '@arco-design/web-react'
 
-import { basicBlocksPlugin, webpageBlocksPlugin, zhMessages } from './editor/plugins'
+import { basicBlocksPlugin, upgradeImageBlock, webpageBlocksPlugin, zhMessages } from './editor/plugins'
 import { mergeZhMessages } from './editor/zh'
 import { installCategoryNormalization } from './editor/categories'
 import { installLayerNaming } from './editor/layerNaming'
@@ -248,6 +248,7 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     editor.on('load', stripPanels)
 
     registerH5Blocks(editor)
+    upgradeImageBlock(editor)
 
     injectFrameChrome(editor)
     editor.on('canvas:frame:load', () => injectFrameChrome(editor))
@@ -271,17 +272,19 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     editor.on('load', mountAssets)
 
     // 点击资源缩略图：替换选中图片组件，否则插入一张新图片到页面末尾
+    const IMG_FIT_STYLE = { 'max-width': '100%', display: 'block', height: 'auto' }
     const insertAsset = (src: string) => {
       const sel = editor.getSelected()
       if (sel && String(sel.get('type')) === 'image') {
         sel.addAttributes({ src })
+        sel.addStyle(IMG_FIT_STYLE)
         Message.success('已替换选中图片')
         return
       }
       // 追加到页面容器（.h5-page）内部，避免落在画布外层看不见
       const wrapper = editor.getWrapper()
       if (!wrapper) {
-        editor.addComponents({ type: 'image', attributes: { src } })
+        editor.addComponents({ type: 'image', attributes: { src }, style: IMG_FIT_STYLE })
         Message.success('图片已插入页面')
         return
       }
@@ -292,7 +295,11 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
           if (!page && (c.getClasses?.() || []).includes('h5-page')) page = c
         })
       const target: import('grapesjs').Component = page || wrapper
-      target.append({ type: 'image', attributes: { src } })
+      const added = target.append({ type: 'image', attributes: { src }, style: IMG_FIT_STYLE })
+      const imgComp = Array.isArray(added) ? added[0] : added
+      if (imgComp && typeof imgComp.addStyle === 'function') {
+        imgComp.addStyle(IMG_FIT_STYLE)
+      }
       Message.success('图片已插入页面')
     }
     const onAssetsClick = (e: MouseEvent) => {

@@ -144,6 +144,11 @@ try {
   check('轮播自动播放脚本已初始化', carouselInit === '1', String(carouselInit))
 
   // --- 资源上传并插入页面 ---
+  const imgBlockSrc = await page.evaluate(() => {
+    const content = window.__lowcodeEditor.BlockManager.get('image').get('content')
+    return String(content?.attributes?.src || '')
+  })
+  check('图片块自带占位图', imgBlockSrc.startsWith('data:image'), imgBlockSrc.slice(0, 30))
   await page.click('.editor-rail__item:nth-child(3)') // 资源
   await page.waitForTimeout(400)
   const assetsMount = page.locator('.editor-left .gjs-mount:not(.is-hidden)')

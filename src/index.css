@@ -2029,6 +2029,14 @@ body > .sp-container:not(.sp-hidden) {
   opacity: 0.85 !important;
 }
 
+/* 移除图层面板上无用的眼睛（可见性开关）与数量徽标，保持树干净 */
+.gjs-mount .gjs-layer-vis,
+.gjs-mount .gjs-layer-vis-on,
+.gjs-mount .gjs-layer-vis-off,
+.gjs-mount .gjs-layer-count {
+  display: none !important;
+}
+
 .gjs-mount .gjs-layer-caret:hover,
 .gjs-mount .gjs-layer-vis:hover {
   color: var(--studio-primary) !important;
@@ -2063,6 +2071,18 @@ body > .sp-container:not(.sp-hidden) {
   border: 1px dashed var(--studio-line-strong) !important;
   border-radius: 10px !important;
   background: var(--studio-sunken) !important;
+}
+
+/* Grapes 默认给隐形 file input 加 150px 上下 padding，形成 300px 高的隐形
+   点击区罩住整个资源列表：点缩略图会误触文件选择框、插入不稳定。
+   收窄到上传框内部。 */
+.gjs-mount #gjs-am-uploadFile {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  cursor: pointer !important;
 }
 
 .gjs-mount .gjs-asset-image {
