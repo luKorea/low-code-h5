@@ -38,12 +38,14 @@ type Props = {
 
 /**
  * 直接 CSS 输入面板：
- *  - 选中元素：编辑该元素的 inline style，应用后 addStyle 合并写入
+ *  - 选中元素：编辑该元素的 inline style，应用后 addStyle 合并写入；
+ *    可「清空自定义样式」回到默认
  *  - 整页：编辑整页样式表（editor.setStyle 会替换当前样式表）
  */
 export function CssInputPanel({ editor, ready }: Props) {
   const [mode, setMode] = useState<'element' | 'page'>('element')
   const [text, setText] = useState('')
+  const [targetLabel, setTargetLabel] = useState('')
   const taRef = useRef<HTMLTextAreaElement | null>(null)
 
   useEffect(() => {
@@ -53,8 +55,15 @@ export function CssInputPanel({ editor, ready }: Props) {
       if (document.activeElement === taRef.current) return
       if (mode === 'element') {
         const sel = editor.getSelected()
-        setText(sel ? cssFromStyle((sel.getStyle() || {}) as Record<string, string>) : '')
+        if (sel) {
+          setTargetLabel(String(sel.get('name') || sel.get('tagName') || '选中元素'))
+          setText(cssFromStyle((sel.getStyle() || {}) as Record<string, string>))
+        } else {
+          setTargetLabel('')
+          setText('')
+        }
       } else {
+        setTargetLabel('整页样式表')
         setText(editor.getCss() || '')
       }
     }
@@ -81,12 +90,28 @@ export function CssInputPanel({ editor, ready }: Props) {
         Message.warning('请先在画布中选择一个元素')
         return
       }
-      sel.addStyle(parseCssDeclarations(text))
-      Message.success('已应用到选中元素')
+      const parsed = parseCssDeclarations(text)
+      const count = Object.keys(parsed).length
+      if (count === 0) {
+        Message.warning('没有解析到有效的「属性: 值」，请检查格式')
+        return
+      }
+      sel.addStyle(parsed)
+      Message.success(`已应用 ${count} 条样式`)
     } else {
+      const count = parseCssDeclarations(text)
+      const rules = (text.match(/[^{}]+\{[^}]*\}/g) || []).length
       editor.setStyle(text)
-      Message.success('已应用整页 CSS')
+      Message.success(`已应用整页样式（${rules} 条规则，${Object.keys(count).length} 条声明）`)
     }
+  }
+
+  const onClearElement = () => {
+    const sel = editor?.getSelected()
+    if (!sel) return
+    sel.setStyle({} as never)
+    setText('')
+    Message.success('已清空自定义样式（保留组件默认）')
   }
 
   const hasSelection = !!editor?.getSelected()
@@ -103,9 +128,23 @@ export function CssInputPanel({ editor, ready }: Props) {
           <Radio value="element">选中元素</Radio>
           <Radio value="page">整页</Radio>
         </Radio.Group>
-        <Button size="mini" type="primary" disabled={!ready} onClick={onApply}>
-          应用
-        </Button>
+        <div className="css-input__actions">
+          {mode === 'element' && hasSelection && (
+            <Button size="mini" onClick={onClearElement}>
+              清空
+            </Button>
+          )}
+          <Button size="mini" type="primary" disabled={!ready} onClick={onApply}>
+            应用
+          </Button>
+        </div>
+      </div>
+      <div className="css-input__target">
+        {mode === 'element'
+          ? hasSelection
+            ? `正在编辑：${targetLabel}`
+            : '未选中元素，请先在画布中选择一个组件'
+          : `整页样式 · ${text ? text.split('\n').length : 0} 行`}
       </div>
       <textarea
         ref={taRef}
@@ -122,7 +161,7 @@ export function CssInputPanel({ editor, ready }: Props) {
       />
       <div className="css-input__hint">
         {mode === 'element'
-          ? '每行一条「属性: 值」，点击应用后写入选中元素'
+          ? '每行一条「属性: 值」，点击应用后写入选中元素；「清空」恢复默认样式'
           : '编辑整个页面的 <style> 内容，应用后整体替换'}
       </div>
     </div>

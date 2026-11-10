@@ -360,6 +360,9 @@ export function GrapesEditor() {
         >
           <div className="editor-left__head">
             <span className="editor-left__title">{leftTitle}</span>
+            {leftPanel === 'assets' && (
+              <span className="editor-assets-hint">点击缩略图插入页面</span>
+            )}
           </div>
           {leftPanel === 'blocks' && (
             <div className="editor-left__search">

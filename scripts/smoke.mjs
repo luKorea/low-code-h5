@@ -143,6 +143,27 @@ try {
     .evaluate((el) => el.dataset.h5CarouselInit)
   check('轮播自动播放脚本已初始化', carouselInit === '1', String(carouselInit))
 
+  // --- 资源上传并插入页面 ---
+  await page.click('.editor-rail__item:nth-child(3)') // 资源
+  await page.waitForTimeout(400)
+  const assetsMount = page.locator('.editor-left .gjs-mount:not(.is-hidden)')
+  const pngBuffer = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  )
+  await assetsMount.locator('input[type=file]').setInputFiles({
+    name: 't.png',
+    mimeType: 'image/png',
+    buffer: pngBuffer,
+  })
+  await page.waitForTimeout(1000)
+  const assetCards = await assetsMount.locator('.gjs-am-asset-image').count()
+  check('资源上传后缩略图出现', assetCards > 0, `count=${assetCards}`)
+  await assetsMount.locator('.gjs-am-asset-image').first().click()
+  await page.waitForTimeout(500)
+  const insertedImg = await frameContent.locator('.h5-page img').count()
+  check('点击资源插入图片到页面', insertedImg > 0, `img=${insertedImg}`)
+
   await page.screenshot({ path: `${OUT}-editor.png`, fullPage: false })
 
   // 预览页

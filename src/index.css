@@ -2007,3 +2007,88 @@ body > .sp-container:not(.sp-hidden) {
   border: 0;
   background: #fff;
 }
+
+/* ========== 细节打磨（图层 / 资源 / CSS 面板） ========== */
+
+/* --- 图层（结构）面板 --- */
+.gjs-mount .gjs-layer-item {
+  min-height: 28px !important;
+  height: 28px !important;
+  padding: 0 6px !important;
+  border-radius: 6px !important;
+}
+
+.gjs-mount .gjs-layer-name {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+.gjs-mount .gjs-layer-caret,
+.gjs-mount .gjs-layer-vis {
+  color: var(--studio-text-3) !important;
+  opacity: 0.85 !important;
+}
+
+.gjs-mount .gjs-layer-caret:hover,
+.gjs-mount .gjs-layer-vis:hover {
+  color: var(--studio-primary) !important;
+  opacity: 1 !important;
+}
+
+.gjs-mount .gjs-layer.gjs-selected > .gjs-layer-item {
+  border-radius: 6px !important;
+  box-shadow: inset 3px 0 0 var(--studio-primary);
+}
+
+.gjs-mount .gjs-layer-count {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--studio-sunken);
+  color: var(--studio-text-3);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* --- 资源面板 --- */
+.editor-assets-hint {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--studio-text-3);
+}
+
+.gjs-mount .gjs-am-file-uploader {
+  border: 1px dashed var(--studio-line-strong) !important;
+  border-radius: 10px !important;
+  background: var(--studio-sunken) !important;
+}
+
+.gjs-mount .gjs-asset-image {
+  border: 1px solid var(--studio-line) !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  cursor: pointer !important;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease !important;
+}
+
+.gjs-mount .gjs-asset-image:hover {
+  border-color: var(--studio-primary) !important;
+  box-shadow: 0 2px 8px rgba(22, 93, 255, 0.18) !important;
+}
+
+/* --- CSS 输入面板 --- */
+.css-input__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.css-input__target {
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--studio-text-2);
+}

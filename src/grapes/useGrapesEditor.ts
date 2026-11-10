@@ -194,7 +194,9 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
       blockManager: { appendTo: blocksRef.current },
       layerManager: { appendTo: layersRef.current },
       assetManager: {
-        embedAsBase64: false,
+        // 本地演示版：图片以 base64 内嵌（无上传服务器时输入框会禁用）。
+        // 内嵌后导出/预览自带图片，占用 localStorage 配额会有警告兜底。
+        embedAsBase64: true,
         showUrlInput: true,
         noAssets:
           '<div class="am-empty"><div class="am-empty__icon"></div><div class="am-empty__title">暂无资源</div><div class="am-empty__desc">拖拽图片到上方虚线框，或粘贴 URL 添加</div></div>',
@@ -267,6 +269,47 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     }
     mountAssets()
     editor.on('load', mountAssets)
+
+    // 点击资源缩略图：替换选中图片组件，否则插入一张新图片到页面末尾
+    const insertAsset = (src: string) => {
+      const sel = editor.getSelected()
+      if (sel && String(sel.get('type')) === 'image') {
+        sel.addAttributes({ src })
+        Message.success('已替换选中图片')
+        return
+      }
+      // 追加到页面容器（.h5-page）内部，避免落在画布外层看不见
+      const wrapper = editor.getWrapper()
+      if (!wrapper) {
+        editor.addComponents({ type: 'image', attributes: { src } })
+        Message.success('图片已插入页面')
+        return
+      }
+      let page: import('grapesjs').Component | undefined
+      wrapper
+        .components()
+        .forEach((c: import('grapesjs').Component) => {
+          if (!page && (c.getClasses?.() || []).includes('h5-page')) page = c
+        })
+      const target: import('grapesjs').Component = page || wrapper
+      target.append({ type: 'image', attributes: { src } })
+      Message.success('图片已插入页面')
+    }
+    const onAssetsClick = (e: MouseEvent) => {
+      const hit = e.target as HTMLElement | null
+      // 删除按钮不触发插入
+      if (hit?.closest?.('.gjs-am-close')) return
+      const target = hit?.closest?.('.gjs-am-asset-image')
+      if (!target) return
+      // 资源缩略图以 background-image 呈现（无 <img>）
+      const preview = target.querySelector<HTMLElement>('.gjs-am-preview')
+      const bg = preview?.style?.backgroundImage || ''
+      const m = bg.match(/url\(['"]?([^'")]+)['"]?\)/)
+      const src = m?.[1] || ''
+      if (!src) return
+      insertAsset(src)
+    }
+    assetsEl.addEventListener('click', onAssetsClick)
 
     installCategoryNormalization(editor)
     installLayerNaming(editor)
@@ -471,6 +514,7 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
       ro?.disconnect()
       window.removeEventListener('resize', onWinResize)
       window.removeEventListener('storage', onStorage)
+      assetsEl.removeEventListener('click', onAssetsClick)
       if (fitStageRef.current === fit) fitStageRef.current = null
       try {
         editor.destroy()
