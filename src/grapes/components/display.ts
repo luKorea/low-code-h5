@@ -1,7 +1,7 @@
 import type { Component, Editor } from 'grapesjs'
 import { defineComponent, lockedChild } from './define'
 import { imageUrlTrait, refreshTraits, type SlotProps } from './shared'
-import { findAllByClass, getCompText, setCompText, textContentTrait, textSlotTrait } from './text'
+import { findAllByClass, findByClass, getCompText, setCompText, textContentTrait, textSlotTrait } from './text'
 
 const CAT = 'H5 组件'
 
@@ -525,6 +525,193 @@ export function registerDisplayBlocks(editor: Editor) {
       category: CAT,
       media: `<svg viewBox="0 0 24 24"><path fill="currentColor" d="M19,19H5V5H19M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3M13.96,12.29L11.21,15.83L9.25,13.47L6.5,17H17.5L13.96,12.29Z"/></svg>`,
       content: { type: 'h5-banner' },
+    },
+  })
+
+  // ---------- 图文混排（图 + 标题 + 简介 + 按钮） ----------
+  defineComponent(editor, {
+    type: 'h5-media',
+    label: '图文混排',
+    tagName: 'div',
+    className: 'h5-media',
+    selectRoot: true,
+    droppable: false,
+    style: {
+      display: 'flex',
+      gap: '12px',
+      padding: '14px 12px',
+      'align-items': 'center',
+      background: '#fff',
+      'border-bottom': '1px solid #F2F3F5',
+    },
+    traits: [
+      textSlotTrait('mediaTitle', '标题', 'h5-media__title'),
+      textSlotTrait('mediaDesc', '简介', 'h5-media__desc'),
+      textSlotTrait('mediaBtn', '按钮文案', 'h5-media__btn'),
+      imageUrlTrait('mediaImage', '图片地址', 'h5-media__img'),
+    ],
+    components: [
+      lockedChild({
+        tagName: 'div',
+        classes: ['h5-media__img'],
+        attributes: { 'data-img-target': 'bg' },
+        style: {
+          width: '96px',
+          height: '96px',
+          'border-radius': '8px',
+          background: 'linear-gradient(135deg,#94BFFF,#165DFF)',
+          'background-size': 'cover',
+          'background-position': 'center',
+          'flex-shrink': '0',
+        },
+      }),
+      lockedChild({
+        tagName: 'div',
+        style: { flex: '1', 'min-width': '0' },
+        components: [
+          lockedChild({
+            type: 'text',
+            tagName: 'div',
+            classes: ['h5-media__title'],
+            content: '图文混排标题',
+            style: { 'font-size': '15px', 'font-weight': '700', color: '#1D2129' },
+          }),
+          lockedChild({
+            type: 'text',
+            tagName: 'div',
+            classes: ['h5-media__desc'],
+            content: '这里是简介文案，可以放一段说明文字，双列展示更紧凑。',
+            style: { 'margin-top': '4px', 'font-size': '12px', color: '#86909C', 'line-height': '1.6' },
+          }),
+          lockedChild({
+            tagName: 'a',
+            classes: ['h5-media__btn'],
+            attributes: { href: '#' },
+            content: '了解更多',
+            style: {
+              display: 'inline-block',
+              'margin-top': '8px',
+              background: '#165DFF',
+              color: '#fff',
+              padding: '6px 14px',
+              'border-radius': '999px',
+              'font-size': '12px',
+              'text-decoration': 'none',
+            },
+          }),
+        ],
+      }),
+    ],
+    match: (el) => !!el?.classList?.contains('h5-media'),
+    block: {
+      category: CAT,
+      media: `<svg viewBox="0 0 24 24"><path fill="currentColor" d="M19,5V19H5V5H19M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3M11,9H7V11H11V9M13,11H17V9H13V11M11,13H7V15H11V13M13,15H17V13H13V15Z"/></svg>`,
+      content: { type: 'h5-media' },
+    },
+  })
+
+  // ---------- 视频（占位 + 可配地址，导出可播放） ----------
+  const videoSrcTrait = {
+    type: 'text' as const,
+    name: 'videoSrc',
+    label: '视频地址',
+    placeholder: 'https://…（mp4 / webm / ogg 直链）',
+    getValue: ({ component }: { component: Component }) =>
+      String(component.getAttributes()?.['data-video-src'] || ''),
+    setValue: ({ component, value, emitUpdate }: SlotProps) => {
+      const url = String(value ?? '').trim()
+      component.addAttributes({ 'data-video-src': url })
+      const player = findByClass(component, 'h5-video__player')
+      const ph = findByClass(component, 'h5-video__ph')
+      if (player) {
+        if (url) {
+          player.addAttributes({ src: url, controls: 'controls' })
+          player.addStyle({ display: 'block' })
+        } else {
+          player.removeAttributes('src')
+          player.addStyle({ display: 'none' })
+        }
+      }
+      if (ph) ph.addStyle({ display: url ? 'none' : 'flex' })
+      emitUpdate()
+    },
+  }
+
+  const videoFlagTrait = (name: string, label: string, attr: string) => ({
+    type: 'checkbox' as const,
+    name,
+    label,
+    getValue: ({ component }: { component: Component }) => {
+      const player = findByClass(component, 'h5-video__player')
+      return player?.getAttributes()?.[attr] === attr
+    },
+    setValue: ({ component, value, emitUpdate }: SlotProps) => {
+      const player = findByClass(component, 'h5-video__player')
+      if (!player) return
+      if (value === true || value === 'true') player.addAttributes({ [attr]: attr })
+      else player.removeAttributes(attr)
+      emitUpdate()
+    },
+  })
+
+  defineComponent(editor, {
+    type: 'h5-video',
+    label: '视频',
+    tagName: 'div',
+    className: 'h5-video',
+    selectRoot: true,
+    droppable: false,
+    style: {
+      position: 'relative',
+      background: '#1D2129',
+      aspectRatio: '16 / 9',
+      display: 'flex',
+      'align-items': 'center',
+      'justify-content': 'center',
+      overflow: 'hidden',
+    },
+    traits: [videoSrcTrait, videoFlagTrait('videoAutoplay', '自动播放', 'autoplay'), videoFlagTrait('videoLoop', '循环播放', 'loop')],
+    components: [
+      lockedChild({
+        tagName: 'div',
+        classes: ['h5-video__ph'],
+        style: {
+          display: 'flex',
+          'flex-direction': 'column',
+          'align-items': 'center',
+          'justify-content': 'center',
+          gap: '6px',
+          color: '#C9CDD4',
+          'font-size': '12px',
+          width: '100%',
+          height: '100%',
+        },
+        components: [
+          lockedChild({
+            tagName: 'span',
+            content: '▶',
+            style: { 'font-size': '30px', color: '#fff', opacity: '0.85', 'line-height': '1' },
+          }),
+          lockedChild({
+            type: 'text',
+            tagName: 'span',
+            content: '视频占位 · 在右侧属性填视频地址',
+            style: { color: '#C9CDD4' },
+          }),
+        ],
+      }),
+      lockedChild({
+        tagName: 'video',
+        classes: ['h5-video__player'],
+        attributes: { controls: 'controls' },
+        style: { display: 'none', position: 'absolute', inset: '0', width: '100%', height: '100%', background: '#000' },
+      }),
+    ],
+    match: (el) => !!el?.classList?.contains('h5-video'),
+    block: {
+      category: CAT,
+      media: `<svg viewBox="0 0 24 24"><path fill="currentColor" d="M17,10.5V7A1,1 0 0,0 16,6H4A1,1 0 0,0 3,7V17A1,1 0 0,0 4,18H16A1,1 0 0,0 17,17V13.5L21,17.5V6.5L17,10.5Z"/></svg>`,
+      content: { type: 'h5-video' },
     },
   })
 }

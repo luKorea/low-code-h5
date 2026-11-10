@@ -19,7 +19,9 @@ export const zhMessages = ((zh as { default?: Record<string, unknown> }).default
 
 export const basicBlocksPlugin: Plugin = (editor: Editor) =>
   basicBlocks(editor, {
-    blocks: ['column1', 'column2', 'column3', 'text', 'link', 'image', 'video', 'map'],
+    // 只保留真正可用的基础块；视频/地图的裸块是废块（空 <video>/外链 iframe），
+    // 视频用自研 h5-video（占位+可配地址），见 display.ts
+    blocks: ['column1', 'column2', 'column3', 'text', 'link', 'image'],
     flexGrid: true,
     category: '基础',
     labelColumn1: '1 列',
@@ -28,8 +30,6 @@ export const basicBlocksPlugin: Plugin = (editor: Editor) =>
     labelText: '文本',
     labelLink: '链接',
     labelImage: '图片',
-    labelVideo: '视频',
-    labelMap: '地图',
   })
 
 /** 图片块占位图：避免拖出无 src 的破图，选中后用「资源」面板替换。 */

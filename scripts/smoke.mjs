@@ -143,6 +143,39 @@ try {
     .evaluate((el) => el.dataset.h5CarouselInit)
   check('轮播自动播放脚本已初始化', carouselInit === '1', String(carouselInit))
 
+  // --- 核心三件套：图文混排 / 视频 / 图片 ---
+  await page.evaluate(() => {
+    window.__lowcodeEditor.addComponents({ type: 'h5-media' })
+    window.__lowcodeEditor.addComponents({ type: 'h5-video' })
+  })
+  await page.waitForTimeout(500)
+    const mediaImg = await frameContent.locator('.h5-media__img').count()
+  const mediaTitle = await frameContent.locator('.h5-media__title').count()
+  const mediaBtn = await frameContent.locator('.h5-media__btn').count()
+  check('图文混排渲染（图/标题/按钮）', mediaImg === 1 && mediaTitle === 1 && mediaBtn === 1, `img=${mediaImg} t=${mediaTitle} b=${mediaBtn}`)
+  const videoPh = await frameContent
+    .locator('.h5-video__ph')
+    .first()
+    .evaluate((el) => getComputedStyle(el).display)
+    .catch(() => 'n/a')
+  check('视频占位可见（待填地址）', videoPh === 'flex', videoPh)
+  // 视频地址生效
+  await page.evaluate(() => {
+    const ed = window.__lowcodeEditor
+    const v = ed.getComponents().filter((x) => x.get('type') === 'h5-video')[0]
+    v.get('traits').each((t) => {
+      if (t.get('name') === 'videoSrc') t.setValue('https://example.com/v.mp4')
+    })
+    return null
+  })
+  await page.waitForTimeout(500)
+  const videoSrc = await frameContent
+    .locator('.h5-video__player')
+    .first()
+    .evaluate((el) => el.getAttribute('src'))
+    .catch(() => null)
+  check('视频地址生效', videoSrc === 'https://example.com/v.mp4', String(videoSrc))
+
   // --- 资源上传并插入页面 ---
   const imgBlockSrc = await page.evaluate(() => {
     const content = window.__lowcodeEditor.BlockManager.get('image').get('content')
