@@ -22,6 +22,14 @@ describe('cleanExportHtml', () => {
     expect(out).toContain('class="h5-form__done"')
   })
 
+  it('去掉内部标记属性 data-img-target（编辑器元数据不外泄）', () => {
+    expect(
+      cleanExportHtml(
+        '<div data-img-target="bg" class="h5-banner">x</div>',
+      ),
+    ).toBe('<div class="h5-banner">x</div>')
+  })
+
   it('嵌套结构逐层清理', () => {
     const input = [
       '<section class="h5-page">',

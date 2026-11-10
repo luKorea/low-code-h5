@@ -220,6 +220,7 @@ export function registerDisplayBlocks(editor: Editor) {
       lockedChild({
         tagName: 'div',
         classes: ['h5-list__thumb'],
+        attributes: { 'data-img-target': 'bg' },
         style: {
           width: '56px',
           height: '56px',
@@ -318,6 +319,7 @@ export function registerDisplayBlocks(editor: Editor) {
       lockedChild({
         tagName: 'div',
         classes: ['h5-product__img'],
+        attributes: { 'data-img-target': 'bg' },
         style: {
           height: '96px',
           background: 'linear-gradient(135deg,#94BFFF,#165DFF)',
@@ -482,6 +484,7 @@ export function registerDisplayBlocks(editor: Editor) {
       textSlotTrait('heroDesc', '副标题', 'h5-hero__desc'),
       imageUrlTrait('heroImage', '背景图'),
     ],
+    attributes: { 'data-img-target': 'bg' },
     components: [
       {
         type: 'text',
@@ -516,6 +519,7 @@ export function registerDisplayBlocks(editor: Editor) {
     droppable: false,
     style: { width: '100%', height: '168px', background: 'linear-gradient(135deg,#94BFFF,#165DFF)', 'background-size': 'cover', 'background-position': 'center' },
     traits: [imageUrlTrait('bannerImage', '图片地址')],
+    attributes: { 'data-img-target': 'bg' },
     match: (el) => !!el?.classList?.contains('h5-banner'),
     block: {
       category: CAT,

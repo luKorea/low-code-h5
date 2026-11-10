@@ -11,6 +11,7 @@
 export function cleanExportHtml(html: string): string {
   return html
     .replace(/\s+data-gjs-[a-zA-Z0-9-]+(="[^"]*")?/g, '')
+    .replace(/\s+data-img-target(="[^"]*")?/g, '')
     .replace(/\s+draggable="true"/g, '')
     .trim()
 }

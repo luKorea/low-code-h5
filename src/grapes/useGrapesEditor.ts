@@ -49,14 +49,20 @@ export type EditorMountRefs = {
   canvasHostRef: RefObject<HTMLDivElement | null>
 }
 
+/**
+ * 注意顺序：先 setStyle 再 setComponents。
+ * Grapes 0.23（avoidInlineStyle: true）会把组件样式搬进 id 规则；
+ * 若先 setComponents 再 setStyle，setStyle 会清空 CssComposer，
+ * 把刚生成的 id 规则冲掉（模型 style 又已是空串），样式就彻底丢失。
+ */
 function loadSamplePage(editor: Editor) {
-  editor.setComponents(SAMPLE_HTML)
   editor.setStyle(SAMPLE_CSS)
+  editor.setComponents(SAMPLE_HTML)
 }
 
 function loadBlankPage(editor: Editor) {
-  editor.setComponents('<section class="h5-page"></section>')
   editor.setStyle(BLANK_CSS)
+  editor.setComponents('<section class="h5-page"></section>')
 }
 
 /**
@@ -67,8 +73,8 @@ function restoreSnapshotOrSample(editor: Editor) {
   const html = localStorage.getItem(STORAGE_HTML)
   const css = localStorage.getItem(STORAGE_CSS)
   if (html && html.trim()) {
-    editor.setComponents(html)
     editor.setStyle(css ?? '')
+    editor.setComponents(html)
     return
   }
   loadSamplePage(editor)
@@ -273,6 +279,22 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
 
     // 点击资源缩略图：替换选中图片组件，否则插入一张新图片到页面末尾
     const IMG_FIT_STYLE = { 'max-width': '100%', display: 'block', height: 'auto' }
+    // 找到组件上声明了 data-img-target="bg" 的节点（商品卡图/缩略图/横幅/头图背景）
+    const findBgTarget = (comp: import('grapesjs').Component): import('grapesjs').Component | undefined => {
+      if ((comp.getAttributes?.() || {})['data-img-target'] === 'bg') return comp
+      let hit: import('grapesjs').Component | undefined
+      comp.components()?.forEach?.((c: import('grapesjs').Component) => {
+        if (!hit) hit = findBgTarget(c)
+      })
+      return hit
+    }
+    const applyBg = (target: import('grapesjs').Component, src: string) => {
+      target.addStyle({
+        'background-image': `url("${src}")`,
+        'background-size': 'cover',
+        'background-position': 'center',
+      })
+    }
     const insertAsset = (src: string) => {
       const sel = editor.getSelected()
       if (sel && String(sel.get('type')) === 'image') {
@@ -280,6 +302,15 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
         sel.addStyle(IMG_FIT_STYLE)
         Message.success('已替换选中图片')
         return
+      }
+      // 选中的是可配图组件（商品卡/横幅/图文条目/头图）→ 直接替换其背景图
+      if (sel) {
+        const bgTarget = findBgTarget(sel)
+        if (bgTarget) {
+          applyBg(bgTarget, src)
+          Message.success('已替换组件图片')
+          return
+        }
       }
       // 追加到页面容器（.h5-page）内部，避免落在画布外层看不见
       const wrapper = editor.getWrapper()
