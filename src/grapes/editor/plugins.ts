@@ -2,6 +2,7 @@ import type { Editor, Plugin } from 'grapesjs'
 import basicBlocksMod from 'grapesjs-blocks-basic'
 import zh from 'grapesjs/locale/zh.mjs'
 import { webpageBlocksPlugin } from './webpageBlocks'
+import { imageUploadTrait } from '../components/shared'
 
 export function resolvePlugin(mod: unknown): Plugin {
   if (typeof mod === 'function') return mod as Plugin
@@ -46,6 +47,26 @@ export function upgradeImageBlock(editor: Editor) {
     type: 'image',
     style: { 'max-width': '100%', display: 'block', height: 'auto' },
     attributes: { src: IMAGE_PLACEHOLDER_SRC },
+  })
+}
+
+/**
+ * 图片组件属性面板：上传图片按钮 + 图片地址/替代文字。
+ * 选中图片后在右侧「属性」直接传本地图片，或填外链地址。
+ */
+export function upgradeImageType(editor: Editor) {
+  if (!editor.DomComponents.getType('image')) return
+  editor.DomComponents.addType('image', {
+    extend: 'image',
+    model: {
+      defaults: {
+        traits: [
+          imageUploadTrait('imageUpload', '上传图片'),
+          { type: 'text', name: 'src', label: '图片地址', placeholder: 'https://… 或点击上方上传' },
+          { type: 'text', name: 'alt', label: '替代文字', placeholder: '图片加载失败时显示' },
+        ],
+      },
+    },
   })
 }
 

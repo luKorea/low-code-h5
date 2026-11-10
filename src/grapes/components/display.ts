@@ -1,6 +1,13 @@
 import type { Component, Editor } from 'grapesjs'
+import { Message } from '@arco-design/web-react'
 import { defineComponent, lockedChild } from './define'
-import { imageUrlTrait, refreshTraits, type SlotProps } from './shared'
+import {
+  fileToDataUrl,
+  imageUploadTrait,
+  imageUrlTrait,
+  refreshTraits,
+  type SlotProps,
+} from './shared'
 import { findAllByClass, findByClass, getCompText, setCompText, textContentTrait, textSlotTrait } from './text'
 
 const CAT = 'H5 组件'
@@ -215,6 +222,7 @@ export function registerDisplayBlocks(editor: Editor) {
       textSlotTrait('itemTitle', '标题', 'h5-list__title'),
       textSlotTrait('itemDesc', '简介', 'h5-list__desc'),
       imageUrlTrait('itemThumb', '缩略图', 'h5-list__thumb'),
+      imageUploadTrait('itemThumbUpload', '上传图片', 'h5-list__thumb'),
     ],
     components: [
       lockedChild({
@@ -314,6 +322,7 @@ export function registerDisplayBlocks(editor: Editor) {
       textSlotTrait('productPrice', '现价', 'h5-product__price'),
       textSlotTrait('productCompare', '原价', 'h5-product__compare'),
       imageUrlTrait('productImage', '图片地址', 'h5-product__img'),
+      imageUploadTrait('productImageUpload', '上传图片', 'h5-product__img'),
     ],
     components: [
       lockedChild({
@@ -483,6 +492,7 @@ export function registerDisplayBlocks(editor: Editor) {
       textSlotTrait('heroTitle', '主标题', 'h5-hero__title'),
       textSlotTrait('heroDesc', '副标题', 'h5-hero__desc'),
       imageUrlTrait('heroImage', '背景图'),
+      imageUploadTrait('heroImageUpload', '上传图片'),
     ],
     attributes: { 'data-img-target': 'bg' },
     components: [
@@ -518,7 +528,7 @@ export function registerDisplayBlocks(editor: Editor) {
     selectRoot: true,
     droppable: false,
     style: { width: '100%', height: '168px', background: 'linear-gradient(135deg,#94BFFF,#165DFF)', 'background-size': 'cover', 'background-position': 'center' },
-    traits: [imageUrlTrait('bannerImage', '图片地址')],
+    traits: [imageUrlTrait('bannerImage', '图片地址'), imageUploadTrait('bannerImageUpload', '上传图片')],
     attributes: { 'data-img-target': 'bg' },
     match: (el) => !!el?.classList?.contains('h5-banner'),
     block: {
@@ -549,6 +559,7 @@ export function registerDisplayBlocks(editor: Editor) {
       textSlotTrait('mediaDesc', '简介', 'h5-media__desc'),
       textSlotTrait('mediaBtn', '按钮文案', 'h5-media__btn'),
       imageUrlTrait('mediaImage', '图片地址', 'h5-media__img'),
+      imageUploadTrait('mediaImageUpload', '上传图片', 'h5-media__img'),
     ],
     components: [
       lockedChild({
@@ -654,6 +665,40 @@ export function registerDisplayBlocks(editor: Editor) {
     },
   })
 
+  /** 「上传本地视频」按钮 trait：属性面板直接选本地视频文件。 */
+  const videoUploadTrait = {
+    type: 'button' as const,
+    name: 'videoUpload',
+    text: '上传本地视频',
+    full: true,
+    command: (_editor: Editor, trait: { component?: Component }) => {
+      const component = trait.component
+      if (!component) return
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.accept = 'video/*'
+      input.onchange = () => {
+        const file = input.files?.[0]
+        if (!file) return
+        if (file.size > 2.5 * 1024 * 1024) {
+          Message.warning('视频超过 2.5MB，本地存储可能放不下，建议改用外链地址')
+        }
+        void fileToDataUrl(file).then((url) => {
+          component.addAttributes({ 'data-video-src': url })
+          const player = findByClass(component, 'h5-video__player')
+          const ph = findByClass(component, 'h5-video__ph')
+          if (player) {
+            player.addAttributes({ src: url, controls: 'controls' })
+            player.addStyle({ display: 'block' })
+          }
+          if (ph) ph.addStyle({ display: 'none' })
+          refreshTraits(component)
+        })
+      }
+      input.click()
+    },
+  }
+
   defineComponent(editor, {
     type: 'h5-video',
     label: '视频',
@@ -670,7 +715,7 @@ export function registerDisplayBlocks(editor: Editor) {
       'justify-content': 'center',
       overflow: 'hidden',
     },
-    traits: [videoSrcTrait, videoFlagTrait('videoAutoplay', '自动播放', 'autoplay'), videoFlagTrait('videoLoop', '循环播放', 'loop')],
+    traits: [videoSrcTrait, videoUploadTrait, videoFlagTrait('videoAutoplay', '自动播放', 'autoplay'), videoFlagTrait('videoLoop', '循环播放', 'loop')],
     components: [
       lockedChild({
         tagName: 'div',

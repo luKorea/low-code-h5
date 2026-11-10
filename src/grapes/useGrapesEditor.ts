@@ -2,7 +2,13 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import grapesjs, { type Editor, type ProjectData } from 'grapesjs'
 import { Message } from '@arco-design/web-react'
 
-import { basicBlocksPlugin, upgradeImageBlock, webpageBlocksPlugin, zhMessages } from './editor/plugins'
+import {
+  basicBlocksPlugin,
+  upgradeImageBlock,
+  upgradeImageType,
+  webpageBlocksPlugin,
+  zhMessages,
+} from './editor/plugins'
 import { mergeZhMessages } from './editor/zh'
 import { installCategoryNormalization } from './editor/categories'
 import { installLayerNaming } from './editor/layerNaming'
@@ -257,6 +263,7 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
 
     registerH5Blocks(editor)
     upgradeImageBlock(editor)
+    upgradeImageType(editor)
 
     injectFrameChrome(editor)
     editor.on('canvas:frame:load', () => injectFrameChrome(editor))

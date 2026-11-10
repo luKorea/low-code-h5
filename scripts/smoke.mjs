@@ -176,6 +176,61 @@ try {
     .catch(() => null)
   check('视频地址生效', videoSrc === 'https://example.com/v.mp4', String(videoSrc))
 
+  // --- 侧边上传：选中组件后属性面板直接上传 ---
+  const upPng = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  )
+  const uploadViaTrait = async (type, btnText, files) => {
+    await page.evaluate((t) => {
+      window.__lowcodeEditor.addComponents({ type: t })
+      const c = window.__lowcodeEditor.getComponents().at(-1)
+      window.__lowcodeEditor.select(c)
+      return null
+    }, type)
+    await page.waitForTimeout(300)
+    await page.click('.editor-right__tabs >> text=属性')
+    await page.waitForTimeout(300)
+    const btn = page
+      .locator('.gjs-mount--traits button, .editor-right__pane--traits button', { hasText: btnText })
+      .first()
+    if ((await btn.count()) === 0) return false
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), btn.click()])
+    await chooser.setFiles(files)
+    await page.waitForTimeout(500)
+    return true
+  }
+  const imgUp = await uploadViaTrait('image', '上传图片', {
+    name: 'a.png',
+    mimeType: 'image/png',
+    buffer: upPng,
+  })
+  check('图片组件属性面板可上传', imgUp)
+  const imgSrc = imgUp
+    ? await frameContent.locator('img').last().evaluate((el) => el.getAttribute('src')).catch(() => null)
+    : null
+  check('图片上传后 src 生效', (imgSrc || '').startsWith('data:image/png'), (imgSrc || '').slice(0, 18))
+  const mediaUp = await uploadViaTrait('h5-media', '上传图片', {
+    name: 'b.png',
+    mimeType: 'image/png',
+    buffer: upPng,
+  })
+  check('图文混排属性面板可上传', mediaUp)
+  const mediaUpBg = mediaUp
+    ? await frameContent.locator('.h5-media__img').last().evaluate((el) => getComputedStyle(el).backgroundImage).catch(() => '')
+    : ''
+  check('图文混排上传后缩略图生效', mediaUpBg.startsWith('url("data:image/png'), mediaUpBg.slice(0, 20))
+  const vidUp = await uploadViaTrait('h5-video', '上传本地视频', {
+    name: 'v.mp4',
+    mimeType: 'video/mp4',
+    buffer: Buffer.from('00000018667479706d703432000000006d703432', 'hex'),
+  })
+  check('视频属性面板可上传本地', vidUp)
+  const vidSrc = vidUp
+    ? await frameContent.locator('.h5-video__player').last().evaluate((el) => el.getAttribute('src')).catch(() => null)
+    : null
+  check('视频上传后播放器生效', (vidSrc || '').startsWith('data:video/mp4'), (vidSrc || '').slice(0, 16))
+
   // --- 资源上传并插入页面 ---
   const imgBlockSrc = await page.evaluate(() => {
     const content = window.__lowcodeEditor.BlockManager.get('image').get('content')
