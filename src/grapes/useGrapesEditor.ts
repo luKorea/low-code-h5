@@ -366,8 +366,17 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
       const src = m?.[1] || ''
       if (!src) return
       insertAsset(src)
+      // 在选图弹框内点击：应用后关闭弹框
+      if (hit && hit.closest('.gjs-mdl-container')) {
+        try {
+          editor.Modal.close()
+        } catch {
+          /* ignore */
+        }
+      }
     }
-    assetsEl.addEventListener('click', onAssetsClick)
+    // 全局监听：左侧资源面板与 Grapes 选图弹框里的资源缩略图都能替换/插入
+    document.addEventListener('click', onAssetsClick)
 
     installCategoryNormalization(editor)
     installLayerNaming(editor)
@@ -572,7 +581,7 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
       ro?.disconnect()
       window.removeEventListener('resize', onWinResize)
       window.removeEventListener('storage', onStorage)
-      assetsEl.removeEventListener('click', onAssetsClick)
+      document.removeEventListener('click', onAssetsClick)
       if (fitStageRef.current === fit) fitStageRef.current = null
       try {
         editor.destroy()
