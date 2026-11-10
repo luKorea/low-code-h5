@@ -14,6 +14,8 @@ import {
 } from './editor/canvasStage'
 import { registerH5Blocks } from './h5Blocks'
 import { selectRootTarget } from './components/define'
+import { readSlideImages } from './components/display'
+import { findAllByClass } from './components/text'
 import { BLANK_CSS, SAMPLE_CSS, SAMPLE_HTML } from './sampleContent'
 import { cleanExportHtml } from './exportCleanup'
 import {
@@ -309,6 +311,24 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
         if (bgTarget) {
           applyBg(bgTarget, src)
           Message.success('已替换组件图片')
+          return
+        }
+      }
+      // 轮播：应用到第一张还没有图的帧（全有图则替换第一帧），并同步帧图片属性。
+      // 注意不能看模型 getStyle()：avoidInlineStyle 下样式在 id 规则里，模型 style 恒为空，
+      // 以我们维护的 data-slide-images 为准。
+      if (sel && String(sel.get('type')) === 'h5-carousel') {
+        const slides = findAllByClass(sel, 'h5-carousel__slide')
+        if (slides.length > 0) {
+          const images = readSlideImages(sel)
+          const firstEmpty = images.findIndex((u) => !u)
+          const targetIdx = firstEmpty >= 0 ? Math.min(firstEmpty, slides.length - 1) : 0
+          applyBg(slides[targetIdx], src)
+          const next = [...images]
+          while (next.length < slides.length) next.push('')
+          next[targetIdx] = src
+          sel.addAttributes({ 'data-slide-images': JSON.stringify(next) })
+          Message.success(`已应用到轮播第 ${targetIdx + 1} 帧`)
           return
         }
       }

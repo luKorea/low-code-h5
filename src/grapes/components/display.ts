@@ -48,7 +48,7 @@ function statCell(value: string, label: string, color: string) {
 
 const SLIDE_COLORS = ['#165DFF,#94BFFF', '#00B42A,#7BE188', '#FF7D00,#FFB65D']
 
-function readSlideImages(component: Component): string[] {
+export function readSlideImages(component: Component): string[] {
   try {
     const raw = String(component.getAttributes()?.['data-slide-images'] || '')
     const arr: unknown = JSON.parse(raw)

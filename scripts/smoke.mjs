@@ -168,6 +168,21 @@ try {
   await page.waitForTimeout(500)
   const insertedImg = await frameContent.locator('.h5-page img').count()
   check('点击资源插入图片到页面', insertedImg > 0, `img=${insertedImg}`)
+  // 选中轮播后点资源 → 第 1 帧获得图片（走换帧路径而非插入新图）
+  await page.evaluate(() => {
+    const ed = window.__lowcodeEditor
+    ed.select(ed.getComponents().filter((x) => x.get('type') === 'h5-carousel')[0])
+    return null
+  })
+  await page.waitForTimeout(300)
+  await assetsMount.locator('.gjs-am-asset-image').first().click()
+  await page.waitForTimeout(500)
+  const carouselSlideBg = await frameContent
+    .locator('.h5-carousel__slide')
+    .first()
+    .evaluate((el) => getComputedStyle(el).backgroundImage)
+    .catch(() => 'none')
+  check('轮播第 1 帧获得图片', carouselSlideBg.includes('url('), carouselSlideBg.slice(0, 30))
 
   await page.screenshot({ path: `${OUT}-editor.png`, fullPage: false })
 
