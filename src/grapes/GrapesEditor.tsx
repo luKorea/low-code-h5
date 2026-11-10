@@ -35,13 +35,19 @@ import {
 import { LayoutFlexTools } from './LayoutFlexTools'
 import { ArcoSelectBridge } from './ArcoSelectBridge'
 import { CssInputPanel } from './CssInputPanel'
-import { TITLE_DEFAULT, useGrapesEditor, type LeftPanel } from './useGrapesEditor'
+import { TITLE_DEFAULT, useGrapesEditor, type DeviceId, type LeftPanel } from './useGrapesEditor'
 
 const { Header, Sider, Content } = Layout
 const MenuItem = Menu.Item
 const TabPane = Tabs.TabPane
 
 const SITE_TITLE = 'LowCode H5 站点'
+
+const DEVICE_SIZE: Record<DeviceId, string> = {
+  mobile: '375 × 812',
+  tablet: '768 × 1024',
+  desktop: '1024 × 768',
+}
 
 export function GrapesEditor() {
   const canvasRef = useRef<HTMLDivElement | null>(null)
@@ -57,6 +63,7 @@ export function GrapesEditor() {
   const [leftPanel, setLeftPanel] = useState<LeftPanel>('blocks')
   const [rightTab, setRightTab] = useState<'style' | 'traits'>('style')
   const [blockQuery, setBlockQuery] = useState('')
+  const blocksEmptyRef = useRef<HTMLDivElement | null>(null)
 
   const {
     ready,
@@ -99,11 +106,17 @@ export function GrapesEditor() {
     // DOM filter on rendered dense cards
     const root = blocksRef.current
     if (root) {
+      let anyVisible = false
       root.querySelectorAll('.gjs-block').forEach((node) => {
         const el = node as HTMLElement
         const label = (el.textContent || '').toLowerCase()
-        el.style.display = !query || label.includes(query) ? '' : 'none'
+        const show = !query || label.includes(query)
+        if (show) anyVisible = true
+        el.style.display = show ? '' : 'none'
       })
+      if (blocksEmptyRef.current) {
+        blocksEmptyRef.current.style.display = anyVisible ? 'none' : 'flex'
+      }
     }
   }
 
@@ -168,6 +181,9 @@ export function GrapesEditor() {
       <Header className="editor-header">
         <div className="editor-header__left">
           <div className="editor-site">
+            <span className="editor-logo" aria-hidden>
+              H5
+            </span>
             <span className="editor-site__title">{SITE_TITLE}</span>
             <Select
               size="mini"
@@ -363,6 +379,15 @@ export function GrapesEditor() {
               style={{ position: 'absolute', inset: 0 }}
               ref={blocksRef}
             />
+            {leftPanel === 'blocks' && (
+              <div
+                ref={blocksEmptyRef}
+                className="editor-blocks-empty"
+                style={{ display: 'none' }}
+              >
+                没有匹配的组件，换个关键词试试
+              </div>
+            )}
             <div
               className={`gjs-mount${leftPanel !== 'layers' ? ' is-hidden' : ''}`}
               style={{ position: 'absolute', inset: 0 }}
@@ -440,13 +465,16 @@ export function GrapesEditor() {
       </Layout>
 
       <div className="editor-footer">
-        <button
-          type="button"
-          className="editor-footer__logic"
-          onClick={() => Message.info('逻辑面板：H5 演示版暂未接入')}
-        >
-          逻辑面板
-        </button>
+        <div className="editor-footer__left">
+          <button
+            type="button"
+            className="editor-footer__logic"
+            onClick={() => Message.info('逻辑面板：H5 演示版暂未接入')}
+          >
+            逻辑面板
+          </button>
+          <span className="editor-footer__device">{DEVICE_SIZE[device]}</span>
+        </div>
         <div className="editor-footer__crumb">
           给 <strong>{selectedLabel}</strong> 设计样式
         </div>
