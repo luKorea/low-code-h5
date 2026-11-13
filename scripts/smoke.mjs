@@ -61,11 +61,10 @@ try {
   check('画布内示例页 .h5-hero 存在', heroCount > 0, `count=${heroCount}`)
 
   const heroText = await frameContent.locator('.h5-hero__title').first().textContent()
-  check('示例页主标题文案', heroText?.trim() === '春季焕新好物节', heroText?.trim() || '')
+  check('示例页主标题文案', heroText?.trim() === '圣诞暖冬心愿季', heroText?.trim() || '')
 
-  // 右侧样式面板：布局工具 + 类名区
-  const flexTools = await page.$('.flex-tools')
-  check('右侧布局工具渲染', !!flexTools)
+  const deviceToggle = await page.$('.editor-device-toggle')
+  check('画布宽度切换存在', !!deviceToggle)
 
   // 设备切换（1 手机 / 2 平板 / 3 桌面）
   await page.click('.editor-device-toggle__btn:nth-child(2)') // 平板

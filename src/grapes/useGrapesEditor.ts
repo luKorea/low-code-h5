@@ -19,30 +19,51 @@ import {
   injectFrameChrome,
 } from './editor/canvasStage'
 import { registerH5Blocks } from './h5Blocks'
-import { selectRootTarget } from './components/define'
-import { readSlideImages } from './components/display'
-import { findAllByClass } from './components/text'
-import { BLANK_CSS, SAMPLE_CSS, SAMPLE_HTML } from './sampleContent'
-import { cleanExportHtml } from './exportCleanup'
+import { ATOMIC_ROOT_TYPES, selectRootTarget } from './components/define'
+import { applyImageToComponent } from './components/assetHelpers'
+import { BLANK_CSS, SAMPLE_CSS, SAMPLE_HTML, SPRING_CSS, SPRING_HTML } from './sampleContent'
+import { buildPageDocument, isHeavyExport } from './pageDocument'
+import { appPath } from '@/appPath'
 import {
   STORAGE_CSS,
   STORAGE_HTML,
+  STORAGE_PAGES_PREFIX,
   STORAGE_PROJECT,
+  STORAGE_REVISION,
   STORAGE_TITLE,
+  claimRevision,
   clearEditorStorage,
   downloadText,
-  escapeHtml,
+  idbGet,
+  idbSet,
   isEmptyProjectData,
-  neutralizeStyleBreakout,
-  scrubLegacyStorage,
-  writeSnapshot,
+  loadCustomPages,
+  loadPageSlotAsync,
+  loadSavedExportAsync,
+  migrateLegacyStorage,
+  pageSlotHasContent,
+  readRevision,
+  relocatePageSlot,
+  safeLocalSet,
+  saveCustomPages,
+  savePageSlot,
+  writeSnapshotAsync,
+  type PageSlotRecord,
 } from './storage'
 
 export type DeviceId = 'mobile' | 'tablet' | 'desktop'
 export type LeftPanel = 'blocks' | 'layers' | 'assets' | null
 export type SaveStatus = 'idle' | 'saving' | 'saved'
 
-export const TITLE_DEFAULT = '春季焕新活动页'
+export const TITLE_DEFAULT = '圣诞狂欢活动页'
+const SPRING_PAGE = '春季焕新活动页'
+const BLANK_PAGE = '空白活动页'
+const BUILTIN_PAGES = new Set([TITLE_DEFAULT, SPRING_PAGE, BLANK_PAGE])
+const MIN_AUTOSAVE_HTML = 20
+
+function htmlWeight(html: string): number {
+  return html.replace(/\s+/g, '').length
+}
 
 /** 编辑器渲染需要挂载到的 DOM 节点集合。 */
 export type EditorMountRefs = {
@@ -68,41 +89,86 @@ function loadSamplePage(editor: Editor) {
   editor.setComponents(SAMPLE_HTML)
 }
 
+function loadSpringPage(editor: Editor) {
+  editor.setStyle(SPRING_CSS)
+  editor.setComponents(SPRING_HTML)
+}
+
 function loadBlankPage(editor: Editor) {
   editor.setStyle(BLANK_CSS)
   editor.setComponents('<section class="h5-page"></section>')
 }
 
-/**
- * 项目 JSON 缺失或为空时才用快照。
- * 快照也没有内容时才放示例页。已有页面不会被示例特征检查换掉。
- */
+function loadBuiltinPage(editor: Editor, pageTitle: string) {
+  if (pageTitle === SPRING_PAGE) loadSpringPage(editor)
+  else if (pageTitle === TITLE_DEFAULT) loadSamplePage(editor)
+  else loadBlankPage(editor)
+}
+
+function captureSlot(editor: Editor): PageSlotRecord {
+  return {
+    html: editor.getHtml() || '',
+    css: editor.getCss() ?? '',
+    project: editor.getProjectData(),
+    updatedAt: new Date().toISOString(),
+  }
+}
+
+function persistSlot(editor: Editor, pageTitle: string, force = false) {
+  const slot = captureSlot(editor)
+  if (!force && htmlWeight(slot.html) < MIN_AUTOSAVE_HTML) return
+  savePageSlot(pageTitle, slot)
+}
+
+function applySlot(editor: Editor, slot: PageSlotRecord) {
+  if (slot.project && !isEmptyProjectData(slot.project)) {
+    try {
+      editor.loadProjectData(slot.project as ProjectData)
+      return
+    } catch {
+      // 损坏的 project 退回导出时的 HTML，至少能打开页面
+    }
+  }
+  editor.setStyle(slot.css ?? '')
+  editor.setComponents(slot.html)
+}
+
+function storedProjectIsEmpty(): boolean {
+  const raw = localStorage.getItem(STORAGE_PROJECT)
+  if (!raw) return true
+  try {
+    return isEmptyProjectData(JSON.parse(raw) as unknown)
+  } catch {
+    return true
+  }
+}
+
+/** 项目 JSON 为空时才用快照；快照也没有时再放示例页。 */
 function restoreSnapshotOrSample(editor: Editor) {
   const html = localStorage.getItem(STORAGE_HTML)
   const css = localStorage.getItem(STORAGE_CSS)
-  if (html && html.trim()) {
+  if (html?.trim()) {
     editor.setStyle(css ?? '')
     editor.setComponents(html)
     return
   }
-  loadSamplePage(editor)
+  void loadSavedExportAsync().then((snap) => {
+    if (htmlWeight(editor.getHtml() || '') >= MIN_AUTOSAVE_HTML) return
+    if (!snap?.html?.trim()) {
+      loadSamplePage(editor)
+      return
+    }
+    editor.setStyle(snap.css ?? '')
+    editor.setComponents(snap.html)
+  })
 }
 
 function buildExportHtml(editor: Editor, pageTitle: string) {
-  return `<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>${escapeHtml(pageTitle)}</title>
-<style>
-${neutralizeStyleBreakout(editor.getCss() ?? '')}
-</style>
-</head>
-<body>
-${cleanExportHtml(editor.getHtml())}
-</body>
-</html>`
+  return buildPageDocument({
+    html: editor.getHtml() || '',
+    css: editor.getCss() ?? '',
+    title: pageTitle,
+  })
 }
 
 export type GrapesEditorState = {
@@ -112,11 +178,13 @@ export type GrapesEditorState = {
   canRedo: boolean
   device: DeviceId
   title: string
+  customPages: string[]
   saveStatus: SaveStatus
   selectedLabel: string
   getEditor: () => Editor | null
   onDevice: (id: DeviceId) => void
   switchPage: (next: string) => void
+  createBlankPage: (customName?: string) => void
   onSave: () => void
   onPublish: () => void
   onPreview: () => void
@@ -126,6 +194,21 @@ export type GrapesEditorState = {
   onImportJson: () => void
   onResetSample: () => void
   refreshCanvas: () => void
+  ensureAssetsMounted: () => void
+  assetModalOpen: boolean
+  assetModalTarget: import('grapesjs').Component | null
+  openAssetModal: (target?: import('grapesjs').Component | null) => void
+  closeAssetModal: () => void
+  logicModalOpen: boolean
+  openLogicModal: () => void
+  closeLogicModal: () => void
+  qrModalOpen: boolean
+  openQrModal: () => void
+  closeQrModal: () => void
+  settingsModalOpen: boolean
+  openSettingsModal: () => void
+  closeSettingsModal: () => void
+  onTitleChange: (newTitle: string) => Promise<boolean>
 }
 
 /**
@@ -146,7 +229,15 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
 
   const editorRef = useRef<Editor | null>(null)
   const fitStageRef = useRef<(() => void) | null>(null)
+  const ensureAssetsMountedRef = useRef<(() => void) | null>(null)
   const titleRef = useRef(TITLE_DEFAULT)
+  const suspendSnapshotRef = useRef(false)
+  const snapshotEpochRef = useRef(0)
+  const staleRef = useRef(false)
+  const dirtyRef = useRef(false)
+  const ackedRevRef = useRef(0)
+  const blockReasonRef = useRef<'stale' | 'storage' | null>(null)
+  const markStaleRef = useRef<() => void>(() => {})
 
   const [ready, setReady] = useState(false)
   const [device, setDevice] = useState<DeviceId>('mobile')
@@ -155,9 +246,15 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
   const [title, setTitle] = useState(
     () => localStorage.getItem(STORAGE_TITLE) || TITLE_DEFAULT,
   )
+  const [customPages, setCustomPages] = useState<string[]>(() => loadCustomPages())
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle')
   const [selectedLabel, setSelectedLabel] = useState('页面')
   const [liveEditor, setLiveEditor] = useState<Editor | null>(null)
+  const [assetModalOpen, setAssetModalOpen] = useState(false)
+  const [assetModalTarget, setAssetModalTarget] = useState<import('grapesjs').Component | null>(null)
+  const [logicModalOpen, setLogicModalOpen] = useState(false)
+  const [qrModalOpen, setQrModalOpen] = useState(false)
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false)
 
   useEffect(() => {
     titleRef.current = title
@@ -188,7 +285,7 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     const traitsEl = traitsRef.current
     const selectorsEl = selectorsRef.current
 
-    scrubLegacyStorage()
+    migrateLegacyStorage()
 
     // Clear manager mounts so StrictMode remount / re-init cannot stack duplicate UI
     ;[blocksEl, layersEl, assetsEl, stylesEl, traitsEl, selectorsEl].forEach((el) => {
@@ -209,7 +306,7 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
       layerManager: { appendTo: layersRef.current },
       assetManager: {
         // 本地演示版：图片以 base64 内嵌（无上传服务器时输入框会禁用）。
-        // 内嵌后导出/预览自带图片，占用 localStorage 配额会有警告兜底。
+        // 内嵌后导出/预览自带图片，超出 localStorage 配额时自动回退至 IndexedDB。
         embedAsBase64: true,
         showUrlInput: true,
         noAssets:
@@ -222,7 +319,7 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
         type: 'local',
         autosave: true,
         autoload: true,
-        stepsBeforeSave: 2,
+        stepsBeforeSave: 1,
         options: {
           local: { key: STORAGE_PROJECT },
         },
@@ -251,6 +348,32 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
       plugins: [basicBlocksPlugin, webpageBlocksPlugin],
     })
 
+    // 自定义存储增强：localStorage 优先 + IndexedDB 异步双写兜底，彻底解除 5MB 媒体配额瓶颈
+    editor.Storage.add('local', {
+      async load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_PROJECT)
+          if (raw) {
+            const parsed = JSON.parse(raw) as ProjectData
+            if (!isEmptyProjectData(parsed)) return parsed
+          }
+        } catch {
+          /* ignore */
+        }
+        const idbData = await idbGet<ProjectData>(STORAGE_PROJECT)
+        if (idbData && !isEmptyProjectData(idbData)) return idbData
+        return {}
+      },
+      async store(data: ProjectData) {
+        const json = JSON.stringify(data)
+        const localOk = safeLocalSet(STORAGE_PROJECT, json)
+        const idbOk = await idbSet(STORAGE_PROJECT, data)
+        if (!localOk && !idbOk) {
+          throw new Error('QuotaExceededError')
+        }
+      },
+    })
+
     const stripPanels = () => {
       try {
         editor.Panels.getPanels().reset([])
@@ -265,6 +388,28 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     upgradeImageBlock(editor)
     upgradeImageType(editor)
 
+    // 覆盖原生 open-assets 命令：拦截双击图片及自带选图逻辑，改用自研 React 高端现代弹窗
+    editor.Commands.add('open-assets', {
+      run: (ed: unknown, _sender: unknown, options: { target?: import('grapesjs').Component } = {}) => {
+        const target = options.target || (ed as import('grapesjs').Editor).getSelected()
+        setAssetModalTarget(target || null)
+        setAssetModalOpen(true)
+      },
+    } as never)
+
+    // 双击画布中的图片组件（或背景图目标）时，自动呼起自研自定义选图/换图弹窗
+    editor.on('component:dblclick', (comp: import('grapesjs').Component) => {
+      if (!comp) return
+      const type = String(comp.get('type') || '')
+      const tag = String(comp.get('tagName') || '').toLowerCase()
+      const isImg = type === 'image' || tag === 'img'
+      const hasBg = !!comp.getAttributes()?.['data-img-target']
+      if (isImg || hasBg) {
+        setAssetModalTarget(comp)
+        setAssetModalOpen(true)
+      }
+    })
+
     injectFrameChrome(editor)
     editor.on('canvas:frame:load', () => injectFrameChrome(editor))
     editor.on('load', () => setTimeout(() => injectFrameChrome(editor), 0))
@@ -278,87 +423,26 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     })
 
     const mountAssets = () => {
-      if (!assetsRef.current) return
-      assetsRef.current.innerHTML = ''
-      const amEl = editor.AssetManager.render()
-      if (amEl) assetsRef.current.appendChild(amEl)
+      const host = assetsRef.current
+      if (!host) return
+      try {
+        const amEl = editor.AssetManager.render()
+        if (amEl && host !== amEl.parentElement) {
+          host.innerHTML = ''
+          host.appendChild(amEl)
+        }
+      } catch {
+        /* ignore */
+      }
     }
+    ensureAssetsMountedRef.current = mountAssets
     mountAssets()
     editor.on('load', mountAssets)
+    editor.on('modal:close', () => setTimeout(mountAssets, 60))
+    editor.on('asset:custom asset:add asset:remove', () => setTimeout(mountAssets, 60))
 
-    // 点击资源缩略图：替换选中图片组件，否则插入一张新图片到页面末尾
-    const IMG_FIT_STYLE = { 'max-width': '100%', display: 'block', height: 'auto' }
-    // 找到组件上声明了 data-img-target="bg" 的节点（商品卡图/缩略图/横幅/头图背景）
-    const findBgTarget = (comp: import('grapesjs').Component): import('grapesjs').Component | undefined => {
-      if ((comp.getAttributes?.() || {})['data-img-target'] === 'bg') return comp
-      let hit: import('grapesjs').Component | undefined
-      comp.components()?.forEach?.((c: import('grapesjs').Component) => {
-        if (!hit) hit = findBgTarget(c)
-      })
-      return hit
-    }
-    const applyBg = (target: import('grapesjs').Component, src: string) => {
-      target.addStyle({
-        'background-image': `url("${src}")`,
-        'background-size': 'cover',
-        'background-position': 'center',
-      })
-    }
     const insertAsset = (src: string) => {
-      const sel = editor.getSelected()
-      if (sel && String(sel.get('type')) === 'image') {
-        sel.addAttributes({ src })
-        sel.addStyle(IMG_FIT_STYLE)
-        Message.success('已替换选中图片')
-        return
-      }
-      // 选中的是可配图组件（商品卡/横幅/图文条目/头图）→ 直接替换其背景图
-      if (sel) {
-        const bgTarget = findBgTarget(sel)
-        if (bgTarget) {
-          applyBg(bgTarget, src)
-          Message.success('已替换组件图片')
-          return
-        }
-      }
-      // 轮播：应用到第一张还没有图的帧（全有图则替换第一帧），并同步帧图片属性。
-      // 注意不能看模型 getStyle()：avoidInlineStyle 下样式在 id 规则里，模型 style 恒为空，
-      // 以我们维护的 data-slide-images 为准。
-      if (sel && String(sel.get('type')) === 'h5-carousel') {
-        const slides = findAllByClass(sel, 'h5-carousel__slide')
-        if (slides.length > 0) {
-          const images = readSlideImages(sel)
-          const firstEmpty = images.findIndex((u) => !u)
-          const targetIdx = firstEmpty >= 0 ? Math.min(firstEmpty, slides.length - 1) : 0
-          applyBg(slides[targetIdx], src)
-          const next = [...images]
-          while (next.length < slides.length) next.push('')
-          next[targetIdx] = src
-          sel.addAttributes({ 'data-slide-images': JSON.stringify(next) })
-          Message.success(`已应用到轮播第 ${targetIdx + 1} 帧`)
-          return
-        }
-      }
-      // 追加到页面容器（.h5-page）内部，避免落在画布外层看不见
-      const wrapper = editor.getWrapper()
-      if (!wrapper) {
-        editor.addComponents({ type: 'image', attributes: { src }, style: IMG_FIT_STYLE })
-        Message.success('图片已插入页面')
-        return
-      }
-      let page: import('grapesjs').Component | undefined
-      wrapper
-        .components()
-        .forEach((c: import('grapesjs').Component) => {
-          if (!page && (c.getClasses?.() || []).includes('h5-page')) page = c
-        })
-      const target: import('grapesjs').Component = page || wrapper
-      const added = target.append({ type: 'image', attributes: { src }, style: IMG_FIT_STYLE })
-      const imgComp = Array.isArray(added) ? added[0] : added
-      if (imgComp && typeof imgComp.addStyle === 'function') {
-        imgComp.addStyle(IMG_FIT_STYLE)
-      }
-      Message.success('图片已插入页面')
+      applyImageToComponent(editor, src)
     }
     const onAssetsClick = (e: MouseEvent) => {
       const hit = e.target as HTMLElement | null
@@ -391,25 +475,54 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     editor.on('load', () => installZhI18n(editor))
     applySectorZhOnAdd(editor)
 
-    // 项目 JSON 是画布真源。只有它为空时才回填快照或示例，避免刷新把用户改动盖掉。
+    // 项目 JSON 是当前页真源。只有它为空时才回填快照或示例。
     let snapshotWarned = false
     let lastSnapshot = { html: '', css: '', title: '' }
+    ackedRevRef.current = readRevision()
+    const markStale = () => {
+      if (staleRef.current) return
+      staleRef.current = true
+      blockReasonRef.current = 'stale'
+      Message.warning('另一个标签页已写入更新。刷新后再编辑，避免覆盖那边的内容。')
+    }
+    markStaleRef.current = markStale
+    const takeWriteTurn = () => {
+      if (staleRef.current) return false
+      if (readRevision() !== ackedRevRef.current) {
+        markStale()
+        return false
+      }
+      const claimed = claimRevision(ackedRevRef.current)
+      if (claimed === null) {
+        markStale()
+        return false
+      }
+      ackedRevRef.current = claimed
+      return true
+    }
     const syncSnapshot = () => {
+      if (suspendSnapshotRef.current || staleRef.current) return
       const pageTitle = titleRef.current.trim() || TITLE_DEFAULT
       const html = editor.getHtml() || ''
       const css = editor.getCss() ?? ''
-      // 画布还是空壳时不要把空 HTML 写回快照
-      if (html.replace(/\s+/g, '').length < 20) return
-      // 内容没变就不重复写盘（updatedAt 只在真实变化时更新）
+      if (htmlWeight(html) < MIN_AUTOSAVE_HTML) return
       if (html === lastSnapshot.html && css === lastSnapshot.css && pageTitle === lastSnapshot.title) {
+        dirtyRef.current = false
         return
       }
+      if (!takeWriteTurn()) return
       lastSnapshot = { html, css, title: pageTitle }
-      const ok = writeSnapshot(html, css, pageTitle)
-      if (!ok && !snapshotWarned) {
+      persistSlot(editor, pageTitle)
+      dirtyRef.current = false
+      void writeSnapshotAsync(html, css, pageTitle).then((result) => {
+        if (result === 'local' || snapshotWarned) return
         snapshotWarned = true
-        Message.warning('本地存储空间不足，预览副本没有写上。请少用大图，或清理站点数据后再保存。')
-      }
+        if (result === 'idb') Message.warning('本地 localStorage 空间已满，已改写入 IndexedDB')
+        else {
+          blockReasonRef.current = 'storage'
+          Message.error('自动保存失败：本地存储不可用')
+        }
+      })
     }
     editor.on('storage:load', (data) => {
       if (isEmptyProjectData(data)) restoreSnapshotOrSample(editor)
@@ -420,20 +533,8 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     editor.on('storage:store', syncSnapshot)
     editor.on('load', () => {
       window.setTimeout(() => {
-        const compact = (editor.getHtml() || '').replace(/\s+/g, '')
-        if (compact.length < 20) {
-          let projectEmpty = true
-          const raw = localStorage.getItem(STORAGE_PROJECT)
-          if (raw) {
-            try {
-              projectEmpty = isEmptyProjectData(JSON.parse(raw) as unknown)
-            } catch {
-              projectEmpty = true
-            }
-          }
-          if (projectEmpty) {
-            restoreSnapshotOrSample(editor)
-          }
+        if (htmlWeight(editor.getHtml() || '') < MIN_AUTOSAVE_HTML && storedProjectIsEmpty()) {
+          restoreSnapshotOrSample(editor)
         }
         syncSnapshot()
         fit()
@@ -459,9 +560,13 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
       setCanUndo(um.hasUndo())
       setCanRedo(um.hasRedo())
     }
-    editor.on('update', syncUndo)
+    editor.on('update', () => {
+      dirtyRef.current = true
+      syncUndo()
+    })
     editor.on('change:changesCount', syncUndo)
     syncUndo()
+    dirtyRef.current = false
 
     const labelFor = (sel: import('grapesjs').Component) => {
       const tag = String(sel.get('tagName') || sel.get('type') || '组件')
@@ -510,6 +615,8 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
           const isTextHit = type === 'text' || type === 'textnode' || tag === 'span'
           if (!isTextHit) return
           const root = selectRootTarget(comp as Parameters<typeof selectRootTarget>[0])
+          const rootType = root ? String(root.get('type') || '') : ''
+          const atomicRoot = root && ATOMIC_ROOT_TYPES.has(rootType) ? root : null
           const parent = comp.parent?.()
           const parentType = String(parent?.get('type') || '')
           const parentTag = String(parent?.get('tagName') || '').toLowerCase()
@@ -517,7 +624,7 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
             parent && (parentType === 'link' || parentType === 'h5-button' || parentTag === 'a')
               ? parent
               : null
-          const target = root || linkParent
+          const target = atomicRoot || linkParent
           if (!target || target === comp) return
           if (editor.getSelected() === target) return
           editor.select(target as Parameters<Editor['select']>[0])
@@ -570,17 +677,28 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     const onWinResize = () => fit()
     window.addEventListener('resize', onWinResize)
 
-    // 另一个标签页保存了修改：提示而不是自动刷新，避免覆盖当前未保存的内容
-    let lastStorageWarn = 0
-    const onStorage = (e: StorageEvent) => {
-      if (!e.key || (e.key !== STORAGE_HTML && e.key !== STORAGE_PROJECT)) return
-      if (e.newValue === null) return
-      const now = Date.now()
-      if (now - lastStorageWarn < 8000) return
-      lastStorageWarn = now
-      Message.warning('检测到另一个标签页的修改。为避免相互覆盖，请先刷新页面再继续编辑。')
+    const onStorage = (event: StorageEvent) => {
+      const key = event.key
+      if (!key) return
+      const watched =
+        key === STORAGE_REVISION ||
+        key === STORAGE_HTML ||
+        key === STORAGE_PROJECT ||
+        key.startsWith(STORAGE_PAGES_PREFIX)
+      if (!watched) return
+      if (readRevision() !== ackedRevRef.current) markStale()
+    }
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!dirtyRef.current || staleRef.current) return
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    const onPageHide = () => {
+      syncSnapshot()
     }
     window.addEventListener('storage', onStorage)
+    window.addEventListener('beforeunload', onBeforeUnload)
+    window.addEventListener('pagehide', onPageHide)
 
     return () => {
       layerObserver.disconnect()
@@ -588,6 +706,8 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
       ro?.disconnect()
       window.removeEventListener('resize', onWinResize)
       window.removeEventListener('storage', onStorage)
+      window.removeEventListener('beforeunload', onBeforeUnload)
+      window.removeEventListener('pagehide', onPageHide)
       document.removeEventListener('click', onAssetsClick)
       if (fitStageRef.current === fit) fitStageRef.current = null
       try {
@@ -608,15 +728,46 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
 
   const getEditor = () => editorRef.current
 
+  const storageFailMessage = (prefix = '保存失败：') => {
+    const reason =
+      blockReasonRef.current === 'stale'
+        ? '另一个标签页已写入更新，刷新后再保存'
+        : '本地存储空间不足，或浏览器禁止了本地存储'
+    blockReasonRef.current = null
+    return `${prefix}${reason}`
+  }
+
   const persistExport = async (pageTitle = title.trim() || TITLE_DEFAULT): Promise<boolean> => {
     const ed = getEditor()
     if (!ed) return false
+    if (staleRef.current) {
+      blockReasonRef.current = 'stale'
+      return false
+    }
     try {
       await ed.store()
     } catch {
+      /* ignore */
+    }
+    if (staleRef.current) {
+      blockReasonRef.current = 'stale'
       return false
     }
-    return writeSnapshot(ed.getHtml() || '', ed.getCss() ?? '', pageTitle)
+    const claimed = claimRevision(ackedRevRef.current)
+    if (claimed === null) {
+      markStaleRef.current()
+      blockReasonRef.current = 'stale'
+      return false
+    }
+    ackedRevRef.current = claimed
+    persistSlot(ed, pageTitle, true)
+    const result = await writeSnapshotAsync(ed.getHtml() || '', ed.getCss() ?? '', pageTitle)
+    if (result === 'failed') {
+      blockReasonRef.current = 'storage'
+      return false
+    }
+    dirtyRef.current = false
+    return true
   }
 
   const finishSave = (ok: boolean, failMessage: string, successMessage: string) => {
@@ -633,24 +784,35 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
   const onSave = () => {
     setSaveStatus('saving')
     void persistExport().then((ok) => {
-      finishSave(ok, '保存失败：本地存储空间不足，或浏览器禁止了本地存储', '已保存到本地')
+      finishSave(ok, storageFailMessage(), '已保存到本地')
     })
+  }
+
+  const deliverHtml = (ed: Editor, pageTitle: string) => {
+    const html = buildExportHtml(ed, pageTitle)
+    if (isHeavyExport(html)) {
+      Message.warning('导出文件超过 1.5MB。图片以 base64 嵌在 HTML 里，微信里打开会偏慢。')
+    }
+    downloadText(`${pageTitle}.html`, html, 'text/html')
   }
 
   const onPublish = () => {
     const ed = getEditor()
     if (!ed) return
+    const previewTab = window.open('', '_blank')
     setSaveStatus('saving')
     const pageTitle = title.trim() || TITLE_DEFAULT
     void persistExport(pageTitle).then((ok) => {
       if (!ok) {
+        previewTab?.close()
         setSaveStatus('idle')
-        Message.error('保存失败：本地存储空间不足，或浏览器禁止了本地存储')
+        Message.error(storageFailMessage())
         return
       }
-      downloadText(`${pageTitle}.html`, buildExportHtml(ed, pageTitle), 'text/html')
+      deliverHtml(ed, pageTitle)
+      if (previewTab) previewTab.location.href = appPath('/preview')
       setSaveStatus('saved')
-      Message.success('已保存，并导出 HTML 文件')
+      Message.success('已导出 HTML，并打开同域预览。预览里的提交会回到表单数据。')
       setTimeout(() => setSaveStatus('idle'), 1600)
     })
   }
@@ -661,11 +823,11 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     const pageTitle = title.trim() || TITLE_DEFAULT
     void persistExport(pageTitle).then((ok) => {
       if (!ok) {
-        Message.error('导出失败：本地存储空间不足，或浏览器禁止了本地存储')
+        Message.error(storageFailMessage('导出失败：'))
         return
       }
-      downloadText(`${pageTitle}.html`, buildExportHtml(ed, pageTitle), 'text/html')
-      Message.success('HTML 已导出')
+      deliverHtml(ed, pageTitle)
+      Message.success('HTML 已导出。部署在本站同域，或填写了表单接收地址，提交才会回到这里。')
     })
   }
 
@@ -696,7 +858,7 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
         ed.loadProjectData(data)
         const ok = await persistExport()
         if (!ok) {
-          Message.error('项目已导入，但写入本地存储失败')
+          Message.error(storageFailMessage('项目已导入，但'))
           return
         }
         Message.success('项目 JSON 已导入')
@@ -719,21 +881,21 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     setDevice('mobile')
     void persistExport(TITLE_DEFAULT).then((ok) => {
       if (!ok) {
-        Message.error('示例页已载入，但写入本地存储失败')
+        Message.error(storageFailMessage('示例页已载入，但'))
         return
       }
-      Message.success('已恢复春季焕新示例页')
+      Message.success('已恢复 2026 圣诞狂欢嘉年华示例页')
     })
   }
 
   const openPreview = (inTab: boolean) => {
     void persistExport().then((ok) => {
       if (!ok) {
-        Message.error('预览前保存失败：本地存储空间不足，或浏览器禁止了本地存储')
+        Message.error(storageFailMessage('预览前保存失败：'))
         return
       }
-      if (inTab) window.location.assign('/preview')
-      else window.open('/preview', '_blank', 'noopener,noreferrer')
+      if (inTab) window.location.assign(appPath('/preview'))
+      else window.open(appPath('/preview'), '_blank', 'noopener,noreferrer')
     })
   }
 
@@ -750,21 +912,66 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
   }
 
   const switchPage = (next: string) => {
-    const target = String(next || TITLE_DEFAULT)
+    const target = next.trim() || TITLE_DEFAULT
     if (target === title) return
     const ed = getEditor()
     if (!ed) return
-    if (target === '空白活动页') {
-      if (!window.confirm('切换到空白活动页？当前画布会被清空。')) return
-      loadBlankPage(ed)
-    } else if (target === TITLE_DEFAULT) {
-      if (!window.confirm('切换到春季焕新活动页？当前画布会被示例页替换。')) return
-      loadSamplePage(ed)
+
+    suspendSnapshotRef.current = true
+    const epoch = ++snapshotEpochRef.current
+    void (async () => {
+      try {
+        persistSlot(ed, title)
+        setTitle(target)
+        titleRef.current = target
+        const saved = await loadPageSlotAsync(target)
+        if (titleRef.current !== target) return
+        if (saved && pageSlotHasContent(saved)) applySlot(ed, saved)
+        else loadBuiltinPage(ed, target)
+      } finally {
+        if (snapshotEpochRef.current === epoch) suspendSnapshotRef.current = false
+      }
+      if (titleRef.current !== target) return
+      const ok = await persistExport(target)
+      if (!ok) Message.error(storageFailMessage('页面已切换，但'))
+      else Message.success(`已切换到「${target}」`)
+    })().catch(() => {
+      if (snapshotEpochRef.current === epoch) suspendSnapshotRef.current = false
+      Message.error('页面切换失败')
+    })
+  }
+
+  const createBlankPage = (customName?: string) => {
+    const ed = getEditor()
+    if (!ed) return
+    const existing = new Set([...BUILTIN_PAGES, ...customPages])
+    let nextName = (customName || '').trim()
+    if (!nextName) {
+      let n = 1
+      while (existing.has(`空白页 ${n}`)) n += 1
+      nextName = `空白页 ${n}`
     }
-    setTitle(target)
-    titleRef.current = target
-    void persistExport(target).then((ok) => {
-      if (!ok) Message.error('页面已切换，但写入本地存储失败')
+    if (existing.has(nextName)) {
+      Message.warning(`「${nextName}」已存在`)
+      return
+    }
+
+    const epoch = ++snapshotEpochRef.current
+    suspendSnapshotRef.current = true
+    try {
+      persistSlot(ed, title)
+      const nextPages = [...customPages, nextName]
+      setCustomPages(nextPages)
+      saveCustomPages(nextPages)
+      setTitle(nextName)
+      titleRef.current = nextName
+      loadBlankPage(ed)
+    } finally {
+      if (snapshotEpochRef.current === epoch) suspendSnapshotRef.current = false
+    }
+    void persistExport(nextName).then((ok) => {
+      if (!ok) Message.error(storageFailMessage('新建空白页成功，但'))
+      else Message.success(`已新建空白页「${nextName}」`)
     })
   }
 
@@ -825,11 +1032,13 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     canRedo,
     device,
     title,
+    customPages,
     saveStatus,
     selectedLabel,
     getEditor,
     onDevice,
     switchPage,
+    createBlankPage,
     onSave,
     onPublish,
     onPreview,
@@ -839,5 +1048,57 @@ export function useGrapesEditor(mounts: EditorMountRefs): GrapesEditorState {
     onImportJson,
     onResetSample,
     refreshCanvas,
+    ensureAssetsMounted: () => {
+      ensureAssetsMountedRef.current?.()
+    },
+    assetModalOpen,
+    assetModalTarget,
+    openAssetModal: (target?: import('grapesjs').Component | null) => {
+      setAssetModalTarget(target || null)
+      setAssetModalOpen(true)
+    },
+    closeAssetModal: () => {
+      setAssetModalOpen(false)
+      setAssetModalTarget(null)
+    },
+    logicModalOpen,
+    openLogicModal: () => setLogicModalOpen(true),
+    closeLogicModal: () => setLogicModalOpen(false),
+    qrModalOpen,
+    openQrModal: () => setQrModalOpen(true),
+    closeQrModal: () => setQrModalOpen(false),
+    settingsModalOpen,
+    openSettingsModal: () => setSettingsModalOpen(true),
+    closeSettingsModal: () => setSettingsModalOpen(false),
+    onTitleChange: async (newTitle: string) => {
+      const next = newTitle.trim()
+      if (!next || next === title) return true
+      if (pageSlotHasContent(await loadPageSlotAsync(next))) {
+        Message.warning(`「${next}」已有页面，换一个标题`)
+        return false
+      }
+      const epoch = ++snapshotEpochRef.current
+      suspendSnapshotRef.current = true
+      try {
+        const prev = title
+        const ed = getEditor()
+        if (ed) persistSlot(ed, prev, true)
+        const moved = await relocatePageSlot(prev, next)
+        if (!moved) {
+          Message.warning(`「${next}」已有页面，换一个标题`)
+          return false
+        }
+        titleRef.current = next
+        setTitle(next)
+        safeLocalSet(STORAGE_TITLE, next)
+        const kept = customPages.filter((name) => name !== prev && name !== next)
+        const nextPages = BUILTIN_PAGES.has(next) ? kept : [...kept, next]
+        setCustomPages(nextPages)
+        saveCustomPages(nextPages)
+        return true
+      } finally {
+        if (snapshotEpochRef.current === epoch) suspendSnapshotRef.current = false
+      }
+    },
   }
 }

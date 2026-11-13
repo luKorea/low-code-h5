@@ -126,6 +126,7 @@ function readOptions(sel: HTMLSelectElement) {
 /** Grapes radio chips keep the CSS keyword. Show the same Chinese labels as the selects. */
 function translateRadios(panel: ParentNode) {
   panel.querySelectorAll('.gjs-radio-item').forEach((item) => {
+    if (item.closest('.is-hidden-mount')) return
     const input = item.querySelector('input')
     const label = item.querySelector('.gjs-radio-item-label')
     if (!input || !label) return
@@ -228,7 +229,7 @@ function ensureSelectorChrome() {
 
   const label = document.getElementById('gjs-clm-label')
   if (label) {
-    label.textContent = '类名'
+    if (label.textContent !== '类名') label.textContent = '类名'
     label.classList.add('gjs-arco-class-label')
   }
 
@@ -248,7 +249,7 @@ function ensureSelectorChrome() {
 
   // DOM order: class caption + tags first, then status header (CSS order also set)
   const header = root.querySelector('.gjs-clm-header') as HTMLElement | null
-  if (header && header.parentElement === root) {
+  if (header && header.parentElement === root && header.nextElementSibling) {
     root.appendChild(header)
   }
 }
@@ -276,7 +277,8 @@ function createBridge(
   editor: Editor | null,
   bridged: WeakSet<HTMLSelectElement>,
 ): Bridge | null {
-  if (bridged.has(sel) || !sel.isConnected) return null
+  // 跳过已隐藏的挂载点（如隐藏的 StyleManager），避免无意义的 React Root 创建
+  if (bridged.has(sel) || !sel.isConnected || sel.closest('.is-hidden-mount')) return null
   const unit = isUnitSelect(sel)
   // Unit selects live under .gjs-field-units — never tag the whole integer field
   // (that zeroed its border and forced width:56px on the number+unit row).
@@ -287,7 +289,6 @@ function createBridge(
       (sel.parentElement as HTMLElement | null)
   if (!field) return null
 
-  bridged.add(sel)
   field.classList.add('gjs-arco-select-field')
   if (unit) field.classList.add('gjs-arco-select-field--unit')
   sel.classList.add('gjs-arco-select-native')
@@ -316,57 +317,80 @@ function createBridge(
   const root = createRoot(host)
   const bridge: Bridge = { select: sel, host, root, field, intField, isUnit: unit }
 
-  const paint = () => {
-    if (!sel.isConnected) return
-    const options = readOptions(sel)
-    const value = sel.value
-    const isStates = sel.id === 'gjs-clm-states'
-    root.render(
-      <Select
-        size="mini"
-        allowClear={isStates}
-        placeholder={isStates ? '默认' : unit ? '-' : undefined}
-        value={value === '' && (isStates || unit) ? undefined : value}
-        options={options
-          .filter((o) => !(isStates && o.value === '') && !(unit && o.value === '' && o.label === '-'))
-          .map((o) => ({
-            value: o.value === '' && unit ? '__none__' : o.value,
-            label: o.label,
-            disabled: o.disabled,
-          }))}
-        onChange={(v) => {
-          let next = v == null ? '' : String(v)
-          if (next === '__none__') next = ''
-          applySelectValue(editor, sel, next, unit)
-          paint()
-        }}
-        getPopupContainer={() => document.body}
-        triggerProps={{
-          autoAlignPopupWidth: false,
-          autoAlignPopupMinWidth: true,
-          style: { zIndex: 10050 },
-        }}
-        style={{ width: '100%' }}
-        dropdownMenuStyle={{ maxHeight: 260 }}
-        className={unit ? 'gjs-arco-select gjs-arco-select--unit' : 'gjs-arco-select'}
-        arrowIcon={unit ? <span className="gjs-arco-unit-chevron" aria-hidden /> : undefined}
-      />,
-    )
+  const rollback = () => {
+    bridge.mo?.disconnect()
+    if (bridge.onNative) sel.removeEventListener('change', bridge.onNative)
+    try {
+      root.unmount()
+    } catch {
+      // render 抛错时 root 可能还没挂上
+    }
+    host.remove()
+    sel.classList.remove('gjs-arco-select-native')
+    sel.removeAttribute('aria-hidden')
+    sel.tabIndex = 0
+    field.classList.remove('gjs-arco-select-field', 'gjs-arco-select-field--unit')
+    intField?.classList.remove('gjs-arco-has-unit')
+    bridged.delete(sel)
   }
 
-  paint()
-  const onNative = () => paint()
-  sel.addEventListener('change', onNative)
-  bridge.onNative = onNative
-  const mo = new MutationObserver(() => paint())
-  mo.observe(sel, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['value', 'disabled'],
-  })
-  bridge.mo = mo
-  return bridge
+  try {
+    const paint = () => {
+      if (!sel.isConnected) return
+      const options = readOptions(sel)
+      const value = sel.value
+      const isStates = sel.id === 'gjs-clm-states'
+      root.render(
+        <Select
+          size="mini"
+          allowClear={isStates}
+          placeholder={isStates ? '默认' : unit ? '-' : undefined}
+          value={value === '' && (isStates || unit) ? undefined : value}
+          options={options
+            .filter((o) => !(isStates && o.value === '') && !(unit && o.value === '' && o.label === '-'))
+            .map((o) => ({
+              value: o.value === '' && unit ? '__none__' : o.value,
+              label: o.label,
+              disabled: o.disabled,
+            }))}
+          onChange={(v) => {
+            let next = v == null ? '' : String(v)
+            if (next === '__none__') next = ''
+            applySelectValue(editor, sel, next, unit)
+            paint()
+          }}
+          getPopupContainer={() => document.body}
+          triggerProps={{
+            autoAlignPopupWidth: false,
+            autoAlignPopupMinWidth: true,
+            style: { zIndex: 10050 },
+          }}
+          style={{ width: '100%' }}
+          dropdownMenuStyle={{ maxHeight: 260 }}
+          className={unit ? 'gjs-arco-select gjs-arco-select--unit' : 'gjs-arco-select'}
+          arrowIcon={unit ? <span className="gjs-arco-unit-chevron" aria-hidden /> : undefined}
+        />,
+      )
+    }
+
+    paint()
+    const onNative = () => paint()
+    sel.addEventListener('change', onNative)
+    bridge.onNative = onNative
+    const mo = new MutationObserver(() => paint())
+    mo.observe(sel, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['value', 'disabled'],
+    })
+    bridge.mo = mo
+    bridged.add(sel)
+    return bridge
+  } catch {
+    rollback()
+    return null
+  }
 }
 
 /**
@@ -399,7 +423,7 @@ export function ArcoSelectBridge({ editor, ready }: Props) {
       translateRadios(panel)
       const selects = [...panel.querySelectorAll('select')] as HTMLSelectElement[]
       for (const sel of selects) {
-        if (bridges.has(sel)) continue
+        if (bridges.has(sel) || sel.closest('.is-hidden-mount')) continue
         const b = createBridge(sel, editor, bridged)
         if (b) bridges.set(sel, b)
       }

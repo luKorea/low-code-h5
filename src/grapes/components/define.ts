@@ -135,16 +135,57 @@ function childList(component: Component): ChildList | undefined {
   }
 }
 
+export const ATOMIC_ROOT_TYPES = new Set([
+  'h5-field',
+  'h5-textarea',
+  'h5-select',
+  'h5-radio',
+  'h5-checkbox',
+  'h5-agree',
+  'h5-submit',
+  'h5-carousel',
+  'h5-video',
+])
+
+function isEditableLeafInsideComposite(component: Component): boolean {
+  const type = String(component.get('type') || '')
+  const tag = String(component.get('tagName') || '').toLowerCase()
+  const attrs = component.getAttributes?.() || {}
+  const cls = String(attrs.class || '')
+  if (attrs['data-img-target'] === 'bg' || tag === 'img' || type === 'image') return true
+  if (tag === 'a' || tag === 'button' || type === 'link' || type === 'h5-button') return true
+  if (type === 'text' || type === 'textnode' || /^h[1-6]$/.test(tag) || tag === 'p') return true
+  return /(?:__title|__desc|__btn|__cta|__img|__thumb|__price|__compare|__tag|__badge|__value|__label|__amount|__limit|__name|__body|__item|-tag)(?:\s|$)/.test(
+    cls,
+  )
+}
+
 /**
- * 业务组件内部的节点不单独选中、不进结构树、也不能被拖走。
- * 文本节点保持可编辑，双击仍然能改字。
- * 嵌套的 selectRoot（表单里的字段）停在自己这一层。
+ * 原子控件（表单字段、轮播、视频）内部节点锁定不可单选；
+ * 复合展示组件（图文混排、商品卡、活动头图等）内部的图文/按钮/价格节点允许单独选中、改字和配图。
  */
 export function lockInsideRoot(component: Component) {
   if (component.get('selectRoot')) return
-  if (!selectRootTarget(component)) return
+  const root = selectRootTarget(component)
+  if (!root) return
+  const rootType = String(root.get('type') || '')
   const type = String(component.get('type') || '')
-  const isText = type === 'text' || type === 'textnode'
+  const tag = String(component.get('tagName') || '').toLowerCase()
+  const isText = type === 'text' || type === 'textnode' || tag === 'a' || tag === 'button' || /^h[1-6]$/.test(tag) || tag === 'p'
+
+  if (!ATOMIC_ROOT_TYPES.has(rootType) && isEditableLeafInsideComposite(component)) {
+    const next = {
+      selectable: true,
+      hoverable: true,
+      layerable: true,
+      draggable: false,
+      ...(isText ? { editable: true } : {}),
+    }
+    const changed = Object.entries(next).some(([key, value]) => component.get(key) !== value)
+    if (changed) component.set(next)
+    return
+  }
+
   const next = {
     selectable: false,
     hoverable: false,
@@ -199,6 +240,19 @@ export function lockedChild(extra: Record<string, unknown>) {
     selectable: false,
     hoverable: false,
     layerable: false,
+    draggable: false,
+    editable: isText ? true : extra.editable === true,
+  }
+}
+
+/** 复合组件内的图文/按钮子节点：允许单独选中、进结构树、双击改字或换图，但禁止被单独拖离父容器。 */
+export function editableChild(extra: Record<string, unknown>) {
+  const isText = extra.type === 'text' || extra.type === 'textnode' || extra.tagName === 'a' || extra.tagName === 'button'
+  return {
+    ...extra,
+    selectable: true,
+    hoverable: true,
+    layerable: true,
     draggable: false,
     editable: isText ? true : extra.editable === true,
   }

@@ -1,10 +1,19 @@
 import type { Editor } from 'grapesjs'
 import { EDITOR_CHROME_CSS, FRAME_CHROME_CSS } from '../sampleContent'
+import { RUNTIME_ACTIONS_CSS } from '../runtimeActions'
+import { ensurePhoneStatusBarDom } from '../components/phoneStatusBarDom'
 
 export const FRAME_SIZE: Record<string, { w: number; h: number }> = {
   mobile: { w: 375, h: 812 },
   tablet: { w: 768, h: 1024 },
   desktop: { w: 1024, h: 768 },
+}
+
+const TOOLBAR_TIP_ZH: Record<string, string> = {
+  'select-parent': '选中父级容器',
+  'tlb-move': '按住拖拽移动位置',
+  'tlb-clone': '复制当前组件',
+  'tlb-delete': '删除当前组件',
 }
 
 /**
@@ -33,7 +42,7 @@ export function injectFrameChrome(editor: Editor) {
       style.id = 'h5-frame-chrome'
       doc.head.appendChild(style)
     }
-    style.textContent = `${FRAME_CHROME_CSS}\n${EDITOR_CHROME_CSS}`
+    style.textContent = `${FRAME_CHROME_CSS}\n${RUNTIME_ACTIONS_CSS}\n${EDITOR_CHROME_CSS}`
     const html = doc.documentElement
     const body = doc.body
     if (html) {
@@ -55,9 +64,6 @@ export function injectFrameChrome(editor: Editor) {
 
 /**
  * 手机/平板/桌面设备切换后，把手机框缩放进画布可视区。
- * Native Grapes zoom scales framesArea via transform:scale AND multiplies
- * getElementPos for highlighter/toolbar/badge — keeps selection chrome
- * glued to components inside the phone.
  */
 export function createFitStage(
   editor: Editor,
@@ -66,11 +72,9 @@ export function createFitStage(
 ): () => void {
   let lastStageZoomKey = ''
   return () => {
-    // Prefer Grapes device id (instant) over React shell class (one frame late)
     const deviceId = String(editor.getDevice?.() || 'mobile')
     const frame = FRAME_SIZE[deviceId] ?? FRAME_SIZE.mobile
     clearCssZoomHacks(shell)
-    // Match CSS padding (10+12) + small slack so the bezel stays inside the canvas.
     const padY = 28
     const padX = 32
     const availH = Math.max(180, canvasHost.clientHeight - padY)
@@ -79,9 +83,6 @@ export function createFitStage(
     const s = Math.max(0.35, Math.floor(scale * 10000) / 10000)
     shell.style.setProperty('--stage-scale', String(s))
     const zoomPct = Math.round(s * 10000) / 100
-    // transform-origin is top-left; flex already centers the phone in the
-    // unscaled frames area, so after scale we only need the classic
-    // (1-s)/2 recentering offset (phone width cancels out).
     const layoutW = Math.max(canvasHost.clientWidth, 1)
     const x = Math.round((layoutW / 2) * (1 - s))
     const y = Math.round(10 * (1 - s))
@@ -91,16 +92,22 @@ export function createFitStage(
     try {
       editor.Canvas.setZoom(zoomPct)
       editor.Canvas.setCoords(x, y)
-      // Grapes briefly hides tools on zoom; re-assert selection after settle.
+      const phone = shell.querySelector<HTMLElement>('.gjs-frame-wrapper')
+      if (phone && deviceId === 'mobile') {
+        ensurePhoneStatusBarDom(phone)
+      }
       setTimeout(() => {
         try {
-          // Drop cached frame offsets so tools re-measure after zoom
           const cv = (editor.Canvas as unknown as { canvasView?: { clearOff?: () => void } })
             .canvasView
           cv?.clearOff?.()
           editor.Canvas.refresh()
           const sel = editor.getSelected()
           if (sel) editor.select(sel)
+          const p = shell.querySelector<HTMLElement>('.gjs-frame-wrapper')
+          if (p && deviceId === 'mobile') {
+            ensurePhoneStatusBarDom(p)
+          }
         } catch {
           /* 缩放稳定期的工具刷新失败可忽略 */
         }
@@ -112,10 +119,29 @@ export function createFitStage(
 }
 
 /**
- * Grapes right-aligns the toolbar to the selection (`left = elW - tlbW`).
- * When the component is narrower than the toolbar and near the left of the
- * phone, that pushes the toolbar outside the bezel. Clamp it back in.
+ * 为选中组件的工具栏按钮补上清晰的中文作用提示（如图 5），
+ * 并确保工具栏留在手机框里面，同时消除鼠标移上去时的闪烁抖动。
  */
+export function decorateToolbarTooltips(toolbar: HTMLElement) {
+  const items = toolbar.querySelectorAll<HTMLElement>('.gjs-toolbar-item')
+  items.forEach((btn, index) => {
+    if (btn.dataset.tipReady === '1') return
+    btn.dataset.tipReady = '1'
+    // 根据内置命令顺序或类名识别功能（0: 选中父级, 1: 拖拽移动, 2: 复制, 3: 删除）
+    const fallbackOrder = ['选中父级容器', '按住拖拽移动位置', '复制当前组件', '删除当前组件']
+    let tip = fallbackOrder[index] || '组件操作'
+    for (const [key, label] of Object.entries(TOOLBAR_TIP_ZH)) {
+      if (btn.className.includes(key) || btn.id.includes(key)) {
+        tip = label
+        break
+      }
+    }
+    btn.setAttribute('data-tooltip', tip)
+    btn.setAttribute('aria-label', tip)
+    btn.removeAttribute('title') // 移除原生延迟且会引发重排闪烁的 title
+  })
+}
+
 export function createToolbarClamp(shell: HTMLElement): () => void {
   return () => {
     try {
@@ -124,6 +150,7 @@ export function createToolbarClamp(shell: HTMLElement): () => void {
       const phone = shell.querySelector<HTMLElement>('.gjs-frame-wrapper')
       if (!toolbar || !tools || !phone) return
       if (getComputedStyle(toolbar).display === 'none') return
+      decorateToolbarTooltips(toolbar)
       const toolsRect = tools.getBoundingClientRect()
       const phoneRect = phone.getBoundingClientRect()
       const tw = toolbar.offsetWidth || 0
@@ -132,7 +159,6 @@ export function createToolbarClamp(shell: HTMLElement): () => void {
       let left = parseFloat(toolbar.style.left || '0') || 0
       let top = parseFloat(toolbar.style.top || '0') || 0
       const pad = 8
-      // 工具栏留在手机框里面。贴顶时盖住组件上沿，不再飘到设备切换按钮旁边。
       let absL = toolsRect.left + left
       let absT = toolsRect.top + top
       const minL = phoneRect.left + pad
@@ -141,11 +167,11 @@ export function createToolbarClamp(shell: HTMLElement): () => void {
       const maxT = Math.max(minT, phoneRect.bottom - th - pad)
       const clampedL = Math.min(Math.max(absL, minL), maxL)
       const clampedT = Math.min(Math.max(absT, minT), maxT)
-      if (Math.abs(clampedL - absL) > 0.5) {
-        toolbar.style.left = `${clampedL - toolsRect.left}px`
+      if (Math.abs(clampedL - absL) > 1.5) {
+        toolbar.style.left = `${Math.round(clampedL - toolsRect.left)}px`
       }
-      if (Math.abs(clampedT - absT) > 0.5) {
-        toolbar.style.top = `${clampedT - toolsRect.top}px`
+      if (Math.abs(clampedT - absT) > 1.5) {
+        toolbar.style.top = `${Math.round(clampedT - toolsRect.top)}px`
       }
     } catch {
       /* 工具栏/手机框尚未渲染时跳过钳制 */

@@ -25,6 +25,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   title: { margin: '0 0 8px', fontSize: 18, fontWeight: 700, color: '#1d2129' },
   detail: { margin: '0 0 24px', fontSize: 13, color: '#86909c', lineHeight: 1.6 },
+  actions: { display: 'flex', justifyContent: 'center', gap: 8 },
   button: {
     border: 0,
     borderRadius: 6,
@@ -32,6 +33,15 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 14,
     color: '#fff',
     background: '#165dff',
+    cursor: 'pointer',
+  },
+  quiet: {
+    border: '1px solid #e5e6eb',
+    borderRadius: 6,
+    padding: '7px 16px',
+    fontSize: 14,
+    color: '#1d2129',
+    background: '#fff',
     cursor: 'pointer',
   },
 }
@@ -60,16 +70,22 @@ export class ErrorBoundary extends Component<Props, State> {
           <p style={styles.detail}>
             {this.state.message || '发生了未知错误，可尝试清空本地数据后重试。'}
           </p>
-          <button
-            type="button"
-            style={styles.button}
-            onClick={() => {
-              clearEditorStorage()
-              window.location.reload()
-            }}
-          >
-            清空本地数据并重试
-          </button>
+          <div style={styles.actions}>
+            <button type="button" style={styles.button} onClick={() => window.location.reload()}>
+              刷新页面
+            </button>
+            <button
+              type="button"
+              style={styles.quiet}
+              onClick={() => {
+                if (!window.confirm('清空后，本机保存的页面和表单记录都会删掉。')) return
+                clearEditorStorage()
+                window.location.reload()
+              }}
+            >
+              清空本地数据
+            </button>
+          </div>
         </div>
       </div>
     )

@@ -48,4 +48,22 @@ describe('cleanExportHtml', () => {
   it('没有痕迹时原样返回（去除首尾空白）', () => {
     expect(cleanExportHtml('  <div class="a">x</div>  ')).toBe('<div class="a">x</div>')
   })
+
+  it('净化内联事件属性与 javascript: 协议链接（防范 XSS）', () => {
+    const dirty =
+      '<a href="javascript:alert(1)" onclick="evil()">点我</a><img src="x" onerror="alert(2)">'
+    const out = cleanExportHtml(dirty)
+    expect(out).not.toContain('onclick')
+    expect(out).not.toContain('onerror')
+    expect(out).not.toContain('javascript:')
+    expect(out).toContain('href="#"')
+  })
+
+  it('移除外部 src 脚本但保留 Grapes 组件内联脚本', () => {
+    const html =
+      '<div id="c1"></div><script src="https://evil.example/x.js"></script><script>(function(){})()</script>'
+    const out = cleanExportHtml(html)
+    expect(out).not.toContain('evil.example')
+    expect(out).toContain('<script>(function(){})()</script>')
+  })
 })

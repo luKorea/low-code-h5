@@ -2,7 +2,7 @@ import type { Editor, Plugin } from 'grapesjs'
 import basicBlocksMod from 'grapesjs-blocks-basic'
 import zh from 'grapesjs/locale/zh.mjs'
 import { webpageBlocksPlugin } from './webpageBlocks'
-import { imageUploadTrait } from '../components/shared'
+import { imageUploadTrait, imageUrlTrait } from '../components/shared'
 
 export function resolvePlugin(mod: unknown): Plugin {
   if (typeof mod === 'function') return mod as Plugin
@@ -45,14 +45,13 @@ export function upgradeImageBlock(editor: Editor) {
   if (!imgBlock) return
   imgBlock.set('content', {
     type: 'image',
-    style: { 'max-width': '100%', display: 'block', height: 'auto' },
+    style: { width: '100%', 'max-width': '100%', display: 'block', height: 'auto' },
     attributes: { src: IMAGE_PLACEHOLDER_SRC },
   })
 }
 
 /**
- * 图片组件属性面板：上传图片按钮 + 图片地址/替代文字。
- * 选中图片后在右侧「属性」直接传本地图片，或填外链地址。
+ * 图片组件属性面板：上传图片按钮 + 外链图片地址（不回显 Base64 乱码，改为上方可视化预览卡） + 替代文字。
  */
 export function upgradeImageType(editor: Editor) {
   if (!editor.DomComponents.getType('image')) return
@@ -61,8 +60,8 @@ export function upgradeImageType(editor: Editor) {
     model: {
       defaults: {
         traits: [
-          imageUploadTrait('imageUpload', '上传图片'),
-          { type: 'text', name: 'src', label: '图片地址', placeholder: 'https://… 或点击上方上传' },
+          imageUploadTrait('imageUpload', '上传本地图片'),
+          imageUrlTrait('imageUrl', '外链图片地址'),
           { type: 'text', name: 'alt', label: '替代文字', placeholder: '图片加载失败时显示' },
         ],
       },
