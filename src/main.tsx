@@ -23,9 +23,14 @@ import '@arco-design/web-react/es/Table/style/css'
 import '@arco-design/web-react/es/Popconfirm/style/css'
 import '@arco-design/web-react/es/Badge/style/css'
 import '@arco-design/web-react/es/Switch/style/css'
+import '@arco-design/web-react/es/Slider/style/css'
 import '@arco-design/web-react/es/Pagination/style/css'
+import { Message } from '@arco-design/web-react'
 import './index.css'
+import './styles/studio2.css'
 import App from './App'
+
+Message.config({ maxCount: 2, duration: 2200 })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

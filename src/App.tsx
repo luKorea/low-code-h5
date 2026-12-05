@@ -4,11 +4,11 @@ import { ConfigProvider, Spin } from '@arco-design/web-react'
 import zhCN from '@arco-design/web-react/es/locale/zh-CN'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { PreviewPage } from '@/pages/PreviewPage'
-import { installFormSubmissionBridge } from '@/grapes/formSubmissionBridge'
-import { appBase } from '@/appPath'
+import { installFormSubmissionBridge } from '@/grapes/delivery/formSubmissionBridge'
+import { appBase } from './appPath'
 
 const GrapesEditor = lazy(() =>
-  import('@/grapes/GrapesEditor').then((mod) => ({ default: mod.GrapesEditor })),
+  import('@/grapes/ui/GrapesEditor').then((mod) => ({ default: mod.GrapesEditor })),
 )
 
 export default function App() {

@@ -16,7 +16,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: pnpm
 
       - name: Install dependencies
@@ -45,7 +45,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: pnpm
 
       - name: Install dependencies
@@ -57,8 +57,13 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Preview server + smoke test
+      - name: Production server + E2E smoke test
         run: |
-          pnpm preview --port 5299 --strictPort &
-          sleep 3
-          pnpm smoke http://localhost:5299
+          PORT=5299 node server/index.mjs &
+          SRV_PID=$!
+          trap 'kill $SRV_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5299/lowcode/api/health >/dev/null; then break; fi
+            sleep 0.2
+          done
+          pnpm smoke http://127.0.0.1:5299

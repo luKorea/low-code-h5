@@ -1,86 +1,69 @@
-# LowCode H5
+# LowCode H5 Studio 2.0
 
-基于 **GrapesJS** 画布 + **字节跳动 Arco Design**（`@arco-design/web-react`）外壳的 H5 可视化低代码编辑器。
+基于 **GrapesJS** 可视化引擎 + **Arco Design** + **CodeMirror 6** 打造的多场景 H5 与数据大屏低代码工作台，内置统一挂载于 `/lowcode/` 的零外部依赖轻量 Node 服务端，开箱支持**真机短链预览（`/lowcode/p/<随机ID>`）**、线上跨网分享与表单线索云端回流。
 
-## 功能
+## 核心特性
 
-- 顶部工具栏：页面标题、设备切换（手机 / 平板 / 桌面）、撤销重做、示例页、导入 / 导出 JSON、导出 HTML、预览、保存
-- 快捷键：`Ctrl/Cmd+S` 保存、`Ctrl/Cmd+Z` 撤销、`Ctrl/Cmd+Shift+Z` / `Ctrl/Cmd+Y` 重做（输入框与画布编辑态不拦截）
-- 左侧图标栏：物料 / 图层 / 资源（可收起）
-- 中间 GrapesJS 画布（手机框样式），隐藏官方面板
-- 右侧 Tabs：样式（选择器 + Style Manager + 布局工具）/ 属性（Trait Manager）
-- 中文界面与 H5 业务区块；本地自动保存（项目 JSON + HTML/CSS 快照双写，快照仅供预览/导出，内容不变不重复写盘）
-- 多标签页防护：检测到其他标签页的修改时提示刷新，避免相互覆盖
-- 右侧样式面板：布局快捷工具 + 类名 + **直接 CSS 输入**（选中元素 / 整页两种模式）；原 StyleManager 挂载点隐藏
+- **轻量云端短链直出与真机闭环（统一挂载于 `/lowcode/`）**：
+  - **真机纯净短链（`/lowcode/p/<随机ID>`）**：点击顶栏「扫码」或「预览」自动将最新页面持久化至轻量服务端并签发 8 位随机短 ID，手机跨网络扫码直出零框架纯净 HTML（秒开、不受大图体积限制、原生支持微信分享 OG 卡片抓取）。
+  - **PC 多视口云端审阅台（`/lowcode/preview?id=<随机ID>`）**：支持把带 ID 的多视口审阅链接发给团队/客户，在电脑端一键切换 `375` / `430` / `768` / `1024 数据大屏` 视口审阅。
+  - **原地热更新 + 独立换号**：本机持有 `editToken` 时再次保存/扫码默认原地热更新同一短链（已发出的二维码不失效）；点击「换新 ID」或他人修改时自动签发全新短 ID，互不覆盖。
+  - **线上真机表单回流与图片落盘**：外部访客在手机端打开 `/lowcode/p/<随机ID>` 提交表单后，线索自动写入服务端并回流至工作台「线索与逻辑」面板（支持一键导出 Excel CSV）；上传位图自动客户端 WebP 压缩并落盘至 `/lowcode/uploads/<hash>.<ext>` 强缓存直出。
+  - **纯静态无缝降级**：若仅托管静态 `dist/` 目录，自动降级启用 Gzip `#snap=` URL Hash 快照分享，保持 100% 可用。
+- **Studio 2.0 双主题现代工作台**：
+  - **首次默认清爽浅色 + 一键深色沉浸模式**：首次打开默认浅色（Light Mode），支持一键切换深色沉浸工作台（Dark Mode），主题状态严格隔离于宿主外壳，绝不污染画布 iframe 内页面配色。
+  - **⌘K 全局命令面板**：随时呼出模糊检索面板，秒级切换模板、插入组件、切换视口、开启首屏线或执行导出指令。
+  - **左侧五维导航**：精选模板抽屉、组件物料库（支持拖拽与**单击卡片直接插入**）、纯 React 图层大纲树、图片素材库、个人收藏块库。
+  - **零代码样式 GUI + CodeMirror 6 双向协同**：滑块/色板调节内外边距、圆角、渐变材质、阴影与排版，并与 CodeMirror 6 编辑器实时双向同步。
+- **精选多端模板中心（8 套全组件化行业模板）**：
+  - **数据大屏（自动切换 `1024 × 768` 宽屏视口）**：全域经营数据大屏、云原生算力监控大屏（内置 `chart-header`、`chart-kpi`、`chart-line`、`chart-pie`、`chart-bar`、`chart-feed` 6 款零外部依赖 SVG 图表组件）。
+  - **营销与行业 H5（`375 × 812` 移动视口）**：圣诞狂欢活动页、春季焕新活动页、超级品牌秒杀夜、AI 开发者峰会报名页、鲜果茶饮团购专场、空白活动页。
 
-## 表单组件用法
+## 统一路由与目录结构（`/lowcode/`）
 
-- 画布内的表单控件（input/select/textarea）编辑态不抢焦点：**单击选中整个字段，双击文字可改文案**，标题/占位/字段名/必填在右侧「属性」Tab 编辑；**预览页里控件可正常输入和提交**。
+| 路径 | 用途 |
+| :--- | :--- |
+| `/lowcode/` | 低代码可视化编辑工作台（SPA） |
+| `/lowcode/p/:id` | **真机扫码 / 正式外发短链**（零框架纯净 HTML 服务端直出） |
+| `/lowcode/preview?id=:id` | PC 多视口模拟器审阅台（读取服务端 `:id` 渲染） |
+| `/lowcode/api/pages` | 页面短链发布与热更新接口（`editToken` SHA-256 鉴权） |
+| `/lowcode/api/pages/:id/submissions` | 线上真机表单线索提交、查询与清空接口 |
+| `/lowcode/api/upload` & `/lowcode/uploads/:file` | 图片去重落盘与 immutable 静态直出 |
 
-## 开发
+```text
+├── server/
+│   ├── index.mjs          # 生产一体机入口（托管 /lowcode/ 静态产物 + API + 短链直出）
+│   └── lowcodeApi.mjs     # 零外部依赖核心中间件（与 Vite dev/preview 共用同一套引擎）
+├── deploy/
+│   └── nginx.lowcode.conf # Nginx /lowcode/ 反向代理即拷即用配置
+├── data/                  # 运行时自动生成的轻量文件存储目录（pages/、submissions/、uploads/）
+└── src/grapes/            # 前端六大限界上下文（ui/、blocks/、templates/、engine/、persistence/、delivery/）
+```
+
+## 本地开发与服务器上线部署
+
+### 1. 本地开发与验证
 
 ```bash
 pnpm install
-pnpm dev        # 开发服务器
-pnpm build      # 类型检查 + 产物构建
-pnpm lint       # oxlint
-pnpm test       # vitest 单元测试
-pnpm preview    # 预览构建产物
-pnpm smoke      # Playwright 无头冒烟（需先 build + preview）
+pnpm dev              # 启动开发服务器（已内置挂载 /lowcode/api/* 与 /lowcode/p/:id 短链引擎）
+pnpm lint             # oxlint 静态检查（0 warnings / 0 errors）
+pnpm test             # Vitest 单元测试
+pnpm build            # TypeScript 严格类型检查 + 生产构建（base: /lowcode/）
+pnpm smoke            # Playwright 全链路冒烟验证（含 /lowcode/p/:id 真机短链与跨端表单回流验收）
 ```
 
-## 技术栈
+### 2. 服务器部署（Nginx + PM2 统一挂载 `/lowcode/`）
 
-- React 18 + Vite + TypeScript（strict）
-- GrapesJS + grapesjs-blocks-basic（`grapesjs-preset-webpage` 已替换为内置的 `webpageBlocks.ts`，仅保留用到的 3 个区块）
-- @arco-design/web-react（**按需引入组件级样式**，见 `src/main.tsx`，避免全量 arco.css）
-- vitest / playwright（测试与无头冒烟）
+```bash
+# 1) 构建前端产物
+pnpm install --frozen-lockfile
+pnpm build
 
-## 目录结构
-
-```
-src/
-  main.tsx                    入口：Arco 按需样式、全局 CSS
-  App.tsx                     路由 + ErrorBoundary
-  components/ErrorBoundary.tsx 顶层错误边界（清空本地数据可重试）
-  grapes/
-    GrapesEditor.tsx          编辑器外壳（纯渲染，~450 行）
-    useGrapesEditor.ts        编辑器生命周期 hook（初始化/事件/动作）
-    editor/
-      zh.ts                   i18n 中文文案单一数据源
-      plugins.ts              grapesjs 插件解析与配置
-      webpageBlocks.ts        自研的 link-block / quote / text-basic 区块
-      categories.ts           区块分类归一化（Basic/Extra → 中文）
-      layerNaming.ts          图层友好命名
-      i18nSetup.ts            运行时中文修补（与 zh.ts 共用一份映射）
-      canvasStage.ts          画布缩放 / 工具栏 clamp / iframe 样式注入
-    components/               业务组件系统（define/text/button/display/form/shared）
-    storage.ts                本地存储（项目 JSON 真源 + 预览快照）
-    sampleContent.ts          示例页 / 空白页 / 画布 chrome 样式
-    ArcoSelectBridge.tsx      把 Grapes 原生 select 替换为 Arco Select（防抖扫描）
-    LayoutFlexTools.tsx       布局快捷工具（走 Style Manager 写回）
-  pages/PreviewPage.tsx       预览页（sandbox 无 allow-same-origin）
+# 2) 启动轻量一体机服务（默认端口 3000，数据持久化在 ./data 目录）
+PORT=3000 pnpm start
+# 或使用 PM2 后台常驻：
+pm2 start server/index.mjs --name lowcode-h5
 ```
 
-## 存储
-
-- 画布真源：`lowcode-h5-gjs-project-v5`（Grapes autosave，每 2 步）。
-- 预览/导出副本：`lowcode-h5-gjs-html-v5` / `-css-v5` / `-title`，在项目 JSON 为空时回填。
-- 旧版本 key 由 `scrubLegacyStorage()` 清理。
-
-## 组件能力（输出的页面是"能用的组件"）
-
-- **导出/预览产物干净**：自动剥离 `data-gjs-*`、`draggable` 等编辑器痕迹；组件样式以 id 规则随 `<style>` 导出，交互脚本内联，产物可直接部署
-- **图片类组件可配图**：商品卡、横幅、图文条目、活动头图、图文混排均支持「图片地址」（URL trait）与**「上传图片」按钮**（选中组件后在右侧属性面板直接传本地图片）；图片组件本身也有上传按钮 + 图片地址/替代文字
-- **视频**：拖出为占位态，右侧属性可填视频地址（mp4/webm/ogg 直链）或**「上传本地视频」**（≤2.5MB 建议），支持自动播放/循环，导出为可独立播放的 `<video>`
-- **资源上传**：本地演示版以 base64 内嵌（免上传服务器）；上传后**点击缩略图**即可替换选中图片、替换选中组件的背景图、逐帧填入轮播，或插入到页面末尾；**选图弹框**为浅色主题，弹框内点资源同样生效并自动关闭
-- **CSS 输入面板**：选中元素/整页两种模式，应用结果有反馈（应用了几条/无效行警告），选中元素可一键「清空」恢复默认
-- **轮播图**：支持每帧文案 + 每帧图片（逗号分隔），导出后自动轮播（3s），触摸时暂停
-- **表单**：标题/占位/字段名/必填/提交地址/提交方式可配；导出后本地必填校验（空值标红拦截）、提交成功提示、可选真实提交（配置 action 后 fetch 提交）
-- 按钮/链接：标题、跳转地址、打开方式可配；控件编辑态不抢焦点，预览页可正常交互
-
-## 测试与验证
-
-- `pnpm test`：storage / i18n / text / CSS 解析 / 导出净化 / 图片 trait（42 例）。
-- `pnpm smoke`：无头浏览器端到端验证 25 项——编辑器初始化、CSS 面板应用与清空、表单必填拦截+标红+提交成功、轮播自动播放、**资源上传→点击插入图片**、导出无 Grapes 痕迹、无 JS 错误。
-- CI（`.github/workflows/ci.yml`）：lint + 类型检查 + 单测 + 构建 + Playwright 冒烟。
+随后将 `deploy/nginx.lowcode.conf` 中的 `location ^~ /lowcode/` 加入你的 Nginx 站点配置并执行 `nginx -t && nginx -s reload`，即可通过 `https://你的域名/lowcode/` 访问工作台，生成的真机预览与外发链接均为 `https://你的域名/lowcode/p/<随机ID>`。

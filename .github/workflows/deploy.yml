@@ -29,41 +29,22 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Build
-        run: pnpm build
+      - name: Quality Gate (Lint + Tests + Build)
+        run: |
+          pnpm lint
+          pnpm test
+          pnpm build
 
-      - name: Prepare directory
-        uses: appleboy/ssh-action@v1.2.2
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          password: ${{ secrets.DEPLOY_PASSWORD }}
-          port: 22
-          script: rm -rf /var/www/korealu.top/lowcode && mkdir -p /var/www/korealu.top/lowcode
+      - name: Assemble release bundle
+        run: |
+          rm -rf .release-bundle
+          mkdir -p .release-bundle/dist .release-bundle/server .release-bundle/scripts
+          cp -R dist/. .release-bundle/dist/
+          cp server/index.mjs server/lowcodeApi.mjs .release-bundle/server/
+          printf '{"name":"lowcode-h5-server","private":true,"type":"module"}\n' > .release-bundle/server/package.json
+          cp deploy/configure-nginx.py deploy/setup-server.sh .release-bundle/scripts/
 
-      - name: Upload site
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          password: ${{ secrets.DEPLOY_PASSWORD }}
-          port: 22
-          source: dist
-          target: /var/www/korealu.top/lowcode
-          strip_components: 1
-          overwrite: true
-
-      - name: Upload nginx script
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          password: ${{ secrets.DEPLOY_PASSWORD }}
-          port: 22
-          source: deploy/configure-nginx.py
-          target: /tmp
-
-      - name: Enable /lowcode
+      - name: Prepare staging directory on server
         uses: appleboy/ssh-action@v1.2.2
         with:
           host: ${{ secrets.DEPLOY_HOST }}
@@ -71,6 +52,49 @@ jobs:
           password: ${{ secrets.DEPLOY_PASSWORD }}
           port: 22
           script: |
-            f=$(find /tmp /root -name configure-nginx.py 2>/dev/null | head -1)
-            test -n "$f"
-            python3 "$f"
+            rm -rf /var/www/korealu.top/.lowcode-stage /var/www/korealu.top/.lowcode-scripts
+            mkdir -p /var/www/korealu.top/.lowcode-stage
+
+      - name: Upload release bundle to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          password: ${{ secrets.DEPLOY_PASSWORD }}
+          port: 22
+          source: .release-bundle
+          target: /var/www/korealu.top/.lowcode-stage
+          strip_components: 1
+          overwrite: true
+
+      - name: Atomic swap, start systemd service & enable /lowcode/ proxy
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          password: ${{ secrets.DEPLOY_PASSWORD }}
+          port: 22
+          script: |
+            set -e
+            STAGE="/var/www/korealu.top/.lowcode-stage"
+            # 兼容 scp-action 是否保留顶层目录名的两种行为
+            if [ -d "${STAGE}/.release-bundle/dist" ]; then
+              STAGE="${STAGE}/.release-bundle"
+            fi
+
+            rm -rf /var/www/korealu.top/.lowcode-prev /var/www/korealu.top/.lowcode-server-prev /var/www/korealu.top/.lowcode-scripts
+            mv "${STAGE}/scripts" /var/www/korealu.top/.lowcode-scripts
+
+            if [ -d /var/www/korealu.top/lowcode ]; then
+              mv /var/www/korealu.top/lowcode /var/www/korealu.top/.lowcode-prev
+            fi
+            mv "${STAGE}/dist" /var/www/korealu.top/lowcode
+
+            if [ -d /var/www/korealu.top/lowcode-server ]; then
+              mv /var/www/korealu.top/lowcode-server /var/www/korealu.top/.lowcode-server-prev
+            fi
+            mv "${STAGE}/server" /var/www/korealu.top/lowcode-server
+
+            rm -rf /var/www/korealu.top/.lowcode-prev /var/www/korealu.top/.lowcode-server-prev /var/www/korealu.top/.lowcode-stage
+            bash /var/www/korealu.top/.lowcode-scripts/setup-server.sh
+            rm -rf /var/www/korealu.top/.lowcode-scripts

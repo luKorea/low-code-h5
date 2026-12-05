@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react'
-import { clearEditorStorage } from '@/grapes/storage'
+import { clearEditorStorage } from '@/grapes/persistence/storage'
 
 type Props = { children: ReactNode }
 type State = { hasError: boolean; message?: string }

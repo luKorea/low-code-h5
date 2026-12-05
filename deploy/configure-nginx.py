@@ -1,22 +1,31 @@
 #!/usr/bin/env python3
-"""把 /lowcode 挂进已有的 korealu.top 站点，不新建一套证书。"""
+"""将 korealu.top 站点中的 /lowcode/ 升级挂载至本地轻量服务端 (127.0.0.1:3099)，保留原有 SSL 证书与其余路由。"""
 
 from __future__ import print_function
 
+import re
 import subprocess
 import sys
 from pathlib import Path
 
-MARKER = "location /lowcode/"
-SNIPPET = """
-    location = /lowcode {
-        return 301 /lowcode/;
-    }
+MARKER = "# lowcode-proxy-v2"
+UPSTREAM_PORT = 3099
 
-    location /lowcode/ {
-        root /var/www/korealu.top;
-        try_files $uri $uri/ /lowcode/index.html;
-    }
+SNIPPET = f"""
+    {MARKER}
+    location = /lowcode {{
+        return 301 /lowcode/;
+    }}
+
+    location ^~ /lowcode/ {{
+        proxy_pass http://127.0.0.1:{UPSTREAM_PORT};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 20m;
+    }}
 """
 
 SEARCH_ROOTS = (
@@ -24,6 +33,11 @@ SEARCH_ROOTS = (
     Path("/usr/local/nginx/conf"),
     Path("/www/server/panel/vhost/nginx"),
     Path("/www/server/nginx/conf"),
+)
+
+LOWCODE_LOC_RE = re.compile(
+    r"\n?[ \t]*(?:#[^\n]*lowcode[^\n]*\n[ \t]*)?location\s+(?:=\s*/lowcode|\^~\s*/lowcode/|/lowcode/)\s*\{",
+    re.MULTILINE,
 )
 
 
@@ -54,6 +68,36 @@ def server_blocks(text):
             return blocks
 
 
+def strip_existing_lowcode_locations(server_body):
+    """移除 server 块内旧版静态或旧版反代的 /lowcode location 块（按花括号配对精确剥离）。"""
+    out = server_body
+    while True:
+        match = LOWCODE_LOC_RE.search(out)
+        if not match:
+            break
+        open_brace = match.end() - 1
+        depth = 0
+        close_brace = -1
+        for idx in range(open_brace, len(out)):
+            ch = out[idx]
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    close_brace = idx
+                    break
+        if close_brace < 0:
+            break
+        end_pos = close_brace + 1
+        while end_pos < len(out) and out[end_pos] in (" ", "\t"):
+            end_pos += 1
+        if end_pos < len(out) and out[end_pos] == "\n":
+            end_pos += 1
+        out = out[: match.start()] + out[end_pos:]
+    return out
+
+
 def conf_files():
     found = []
     for root in SEARCH_ROOTS:
@@ -75,9 +119,15 @@ def patch(text):
             continue
         if MARKER in block:
             continue
-        insert_at = close_brace + shift
-        updated = updated[:insert_at] + SNIPPET + updated[insert_at:]
-        shift += len(SNIPPET)
+        cleaned_inner = strip_existing_lowcode_locations(block[1:-1]).rstrip()
+        rebuilt_block = "{" + cleaned_inner + "\n" + SNIPPET + "}\n"
+        real_start = open_brace + shift
+        real_end = close_brace + 1 + shift
+        while real_end < len(updated) and updated[real_end] == "\n":
+            real_end += 1
+            break
+        updated = updated[:real_start] + rebuilt_block + updated[real_end:]
+        shift += len(rebuilt_block) - (real_end - real_start)
         changed = True
     return updated if changed else None
 
@@ -91,7 +141,9 @@ def reload_nginx():
 
 
 def main():
-    candidates = [path for path in conf_files() if "korealu.top" in path.read_text(errors="ignore")]
+    candidates = [
+        path for path in conf_files() if "korealu.top" in path.read_text(errors="ignore")
+    ]
     if not candidates:
         print("没有找到包含 korealu.top 的 nginx 配置", file=sys.stderr)
         return 1
@@ -104,7 +156,8 @@ def main():
     original = target.read_text()
     updated = patch(original)
     if updated is None:
-        print(f"已经配置过: {target}")
+        reload_nginx()
+        print(f"已经配置为最新反向代理模式: {target}")
         return 0
 
     backup = target.with_name(target.name + ".lowcode.bak")
@@ -114,9 +167,9 @@ def main():
         reload_nginx()
     except subprocess.CalledProcessError:
         target.write_text(original)
-        print(f"nginx 校验失败，已恢复 {target}", file=sys.stderr)
+        print(f"nginx 校验失败，已自动回滚恢复 {target}", file=sys.stderr)
         return 1
-    print(f"已写入 {target}")
+    print(f"已更新反向代理配置并平滑重载: {target}")
     return 0
 
 

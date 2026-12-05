@@ -12,9 +12,10 @@ dist
 dist-ssr
 *.local
 
-# 开发/同步产物，不应入库
+# 开发/同步产物与服务端运行期数据目录，不应入库
 .agent-context/
 qa/
+data/
 .sync/
 SYNC_OK
 .pnpm-store/
